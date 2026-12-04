@@ -24,3 +24,6 @@ footer{display:flex;justify-content:space-between;color:#657067;padding:20px 2px
 .review-button{margin-top:0}
 .review-result{margin-top:13px;padding:14px;border:1px solid #303a33;border-radius:10px;background:#0c100e;color:#e1e8e0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.75}
 .review-button:disabled{opacity:.65;cursor:wait}
+
+.install-button{border:1px solid #50633a;background:#c5f36a;color:#11170b;border-radius:9px;padding:9px 12px;font:800 11px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.install-button[hidden]{display:none!important}

@@ -1,14 +1,30 @@
-# LABS AI — primeira versão
+# LABS AI
 
-Estúdio mobile-first para estruturar roteiros, cenas/storyboards, legendas e hashtags para vídeos curtos.
+Estúdio mobile-first para criar roteiros, cenas/storyboards, prompts de imagem, legendas e hashtags para vídeos curtos.
 
-## Como usar
-Abra `index.html` no navegador ou publique o repositório na Vercel como site estático.
+## Aplicação web e IA
 
-## Arquivos
-- `index.html`: estrutura da aplicação
-- `style.css`: visual responsivo
-- `app.js`: geração local de roteiro, cenas, legenda e exportação TXT
+- `index.html`: interface principal.
+- `app.js`: interação, geração/revisão pela API e registro do service worker.
+- `api/generate.js` e `api/review.js`: funções serverless usadas na Vercel.
+- `style.css`: visual responsivo.
+- `manifest.webmanifest`: identidade e configuração de instalação.
+- `service-worker.js`: cache dos arquivos estáticos do aplicativo.
 
-## Importante
-Esta versão inicial não chama um modelo de IA externo: ela cria uma estrutura editável localmente, sem chave de API e sem custo de uso. A integração com IA real e a renderização/exportação MP4 são etapas futuras e podem exigir serviços externos com limites ou cobrança.
+A geração e a revisão dependem da configuração de ambiente da API na Vercel e de conexão com a internet. As chamadas `/api/*` não são armazenadas em cache.
+
+## Instalar no Android
+
+1. Abra o endereço de produção do LABS AI no Google Chrome usando HTTPS.
+2. Aguarde o carregamento e use **Instalar app** quando o botão aparecer; também é possível abrir o menu do Chrome e escolher **Instalar aplicativo** ou **Adicionar à tela inicial**.
+3. Depois da instalação, abra pelo ícone LABS AI.
+
+O convite de instalação depende dos critérios do navegador e da disponibilidade do recurso no dispositivo. A primeira instalação precisa de internet; a geração e a revisão continuam precisando de internet.
+
+## APK e Google Play
+
+Esta configuração prepara a versão PWA instalável. Ela ainda não é um APK assinado nem uma publicação na Play Store. Para distribuir um APK/AAB, será necessário empacotar a PWA (por exemplo, como Trusted Web Activity), gerar/guardar uma chave de assinatura e testar o pacote em Android. A publicação na Play Store exige também uma conta de desenvolvedor e aprovação do Google.
+
+## Desenvolvimento
+
+O frontend é servido como site estático pela Vercel e as rotas `/api/*` são funções serverless. Não publique chaves de API no frontend ou neste repositório; mantenha-as em variáveis de ambiente privadas da Vercel.

@@ -169,3 +169,39 @@ $("download").addEventListener("click", () => {
   a.click();
   URL.revokeObjectURL(url);
 });
+
+
+// Registro do aplicativo instalável. As chamadas /api nunca são armazenadas em cache.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch(() => {
+      // O site continua funcionando normalmente se o registro falhar.
+    });
+  });
+}
+
+// O Chrome/Android oferece o convite nativo de instalação quando os requisitos são atendidos.
+let deferredInstallPrompt = null;
+const installButton = $("installApp");
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installButton) installButton.hidden = false;
+});
+
+if (installButton) {
+  installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+}
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  if (installButton) installButton.hidden = true;
+  toast("LABS AI instalado no dispositivo!");
+});
