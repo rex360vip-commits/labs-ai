@@ -58,9 +58,10 @@ Regras:
         properties: {
           script: { type: "STRING" },
           scenes: { type: "STRING" },
-          caption: { type: "STRING" }
+          caption: { type: "STRING" },
+          image_prompts: { type: "STRING" }
         },
-        required: ["script", "scenes", "caption"]
+        required: ["script", "scenes", "caption", "image_prompts"]
       }
     }
   };
