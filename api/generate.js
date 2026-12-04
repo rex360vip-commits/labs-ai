@@ -81,25 +81,26 @@ Regras:
         "x-goog-api-key": apiKey
       },
       body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(22000)
+      signal: AbortSignal.timeout(14000)
     });
     const data = await response.json().catch(() => ({}));
     return { response, data, model };
   }
 
   try {
-    // Se o modelo principal estiver lento ou indisponível, tenta o modelo mais leve.
+    // Começa pelo Flash-Lite, otimizado para respostas rápidas. Se falhar,
+    // tenta o Flash completo como alternativa.
     let result;
     try {
-      result = await callModel("gemini-3.8-flash");
+      result = await callModel("gemini-3.5-flash-lite");
     } catch (primaryError) {
       const primaryTimedOut = primaryError?.name === "TimeoutError" || primaryError?.name === "AbortError";
       if (!primaryTimedOut) throw primaryError;
-      result = await callModel("gemini-3.5-flash-lite");
+      result = await callModel("gemini-3.8-flash");
     }
 
     if ([429, 503, 404].includes(result.response.status)) {
-      result = await callModel("gemini-3.5-flash-lite");
+      result = await callModel("gemini-3.8-flash");
     }
 
     if (!result.response.ok) {
