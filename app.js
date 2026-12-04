@@ -13,7 +13,7 @@ async function makeContent() {
   const button = $("create");
   const originalLabel = button.innerHTML;
   button.disabled = true;
-  button.innerHTML = "✦ A IA está criando... <span>⌛</span>";
+  button.innerHTML = "✦ Conectando à IA... <span>⌛</span>";
   $("output").classList.add("hidden");
 
   try {
@@ -75,10 +75,10 @@ async function reviewContent() {
   const button = $("review");
   const original = button.textContent;
   button.disabled = true;
-  button.textContent = "Revisando fatos e duração... ⌛";
+  button.textContent = "Conectando à IA para revisar... ⌛";
   const result = $("reviewResult");
   result.classList.remove("hidden");
-  result.textContent = "A IA está analisando o roteiro, as cenas e o tempo de narração...";
+  result.textContent = "Conectando ao modelo principal. Se houver uma falha temporária, o servidor tentará automaticamente o modelo alternativo. Isso pode levar alguns instantes...";
   try {
     const response = await fetch("/api/review", {
       method: "POST",

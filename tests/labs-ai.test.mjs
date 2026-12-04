@@ -58,3 +58,28 @@ test("o revisor consulta referências públicas e exige avaliação crítica das
   assert.match(api, /A Wikipédia é apenas ponto de partida/);
   assert.match(api, /Não chame uma afirmação de confirmada só porque encontrou uma página relacionada/);
 });
+
+
+test("geração e revisão tentam o modelo alternativo em falhas HTTP transitórias", async () => {
+  for (const path of ["../api/generate.js", "../api/review.js"]) {
+    const api = await read(path);
+    assert.match(api, /\[404, 408, 425, 429, 500, 502, 503, 504\]/);
+    assert.match(api, /isRetryableNetworkError/);
+    assert.match(api, /attempts: 2/);
+    assert.match(api, /const fallback = await callModel\(fallbackModel\)/);
+  }
+});
+
+test("fallback tem no máximo uma chamada alternativa e não repete erros não transitórios", async () => {
+  for (const path of ["../api/generate.js", "../api/review.js"]) {
+    const api = await read(path);
+    assert.match(api, /if \(!isRetryableStatus\(first\.response\.status\)\) return \{ \.\.\.first, attempts: 1 \}/);
+    assert.match(api, /if \(!isRetryableNetworkError\(error\)\) throw error/);
+  }
+});
+
+test("interface explica que a alternativa é tentada automaticamente", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /modelo alternativo/);
+  assert.match(app, /Conectando à IA/);
+});
