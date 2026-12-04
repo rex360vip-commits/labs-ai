@@ -66,7 +66,7 @@ function renderImagePrompts(raw) {
   const container = $("imagePrompts");
   container.replaceChildren();
   const prompts = String(raw || "")
-    .split(/(?=Cena\s*\\d+\\s*:)/i)
+    .split(/(?=Cena\s*\d+\s*:)/i)
     .map(item => item.trim())
     .filter(Boolean);
 
@@ -89,7 +89,7 @@ function renderImagePrompts(raw) {
     copy.textContent = "Copiar prompt";
     copy.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(prompt.replace(/^Cena\s*\\d+\\s*:\s*/i, ""));
+        await navigator.clipboard.writeText(prompt.replace(/^Cena\s*\d+\s*:\s*/i, ""));
         toast("Prompt da cena " + (index + 1) + " copiado!");
       } catch {
         toast("Não foi possível copiar. Selecione o texto manualmente.");
