@@ -28,19 +28,26 @@ Regras:
 - Não repita o tema como se fosse uma informação.
 - Não use frases vazias como "apresente o contexto" ou "explique o ponto principal".
 - Desenvolva fatos, exemplos ou etapas concretas que realmente respondam ao tema.
-- Se o formato for curiosidades ou Top 10, apresente itens distintos e explique cada um; não invente dados, datas ou descobertas. Se não tiver certeza de um detalhe, use formulação cuidadosa ou não o inclua.
+- PRIORIDADE MÁXIMA: precisão factual. Antes de responder, revise mentalmente cada número, data, nome, comparação e afirmação científica. Corrija qualquer erro antes de entregar.
+- Não invente fatos, datas, estatísticas, citações, estudos ou descobertas. Se não tiver segurança em um detalhe, retire-o ou deixe explícito que é uma hipótese/possibilidade.
+- Em temas científicos, diferencie fatos confirmados de hipóteses. Não transforme possibilidades em certezas.
+- Se o formato for curiosidades ou Top 10, apresente itens distintos e explique cada um; não repita a mesma ideia com palavras diferentes.
+- Revise o português brasileiro: ortografia, concordância, pontuação e fluidez. Nunca junte palavras ou escreva números por extenso de forma incorreta.
+- Prefira números em algarismos quando isso evitar erros de escrita ou facilitar a compreensão na narração.
+- Faça uma última revisão comparando o roteiro com as cenas: a narração das cenas deve corresponder ao roteiro e os tempos devem ser coerentes com a duração solicitada.
 - Se for tutorial, entregue passos práticos e em ordem.
 - Se for história, conte com começo, desenvolvimento e conclusão, sem inventar fatos históricos.
 - Comece com um gancho forte, mantenha ritmo natural e termine com uma chamada para ação que não pareça forçada.
 - Escreva para narração em voz alta, com frases claras e compatíveis com a duração indicada.
 - Crie de 3 a 5 cenas com tempo aproximado, imagem específica, texto na tela e narração correspondente.
 - Faça uma legenda curta e hashtags relevantes, sem exagerar.
+- Faça uma revisão final de qualidade antes de responder: confira fatos, números, português, coerência e se não há palavras truncadas.
 - Responda SOMENTE com JSON válido, sem Markdown, com exatamente estas chaves: "script", "scenes", "caption". Os três valores devem ser textos completos em português brasileiro.`;
 
   const requestBody = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0.85,
+      temperature: 0.65,
       maxOutputTokens: 2600,
       responseMimeType: "application/json",
       responseSchema: {
