@@ -10,19 +10,19 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#"><span class="brand-mark">✳</span> LABS <b>AI</b></a>
-  <span class="status"><i></i> ESTÚDIO CRIATIVO</span>
+  <span class="status"><i></i> IA CRIATIVA CONECTADA</span>
 </header>
 <main>
   <section class="hero">
-    <div class="eyebrow">SEU ESTÚDIO DE CONTEÚDO</div>
+    <div class="eyebrow">SEU ESTÚDIO DE CONTEÚDO COM IA</div>
     <h1>Ideias que viram<br><em>conteúdo.</em></h1>
-    <p>Crie roteiros, cenas e legendas para seus vídeos curtos em poucos segundos.</p>
+    <p>Digite um tema e deixe a inteligência artificial criar um roteiro original, cenas, narração e legenda para seus vídeos curtos.</p>
   </section>
 
   <section class="workspace">
     <div class="section-head"><div><span class="step">01</span><h2>Vamos criar</h2></div><span class="muted">CONFIGURE SEU VÍDEO</span></div>
     <label for="topic">Sobre o que será o vídeo?</label>
-    <textarea id="topic" rows="3" placeholder="Ex.: 5 curiosidades surpreendentes sobre o espaço..."></textarea>
+    <textarea id="topic" rows="3" maxlength="500" placeholder="Ex.: 5 curiosidades surpreendentes sobre o espaço..."></textarea>
     <div class="fields">
       <div><label for="format">Formato</label><select id="format">
         <option value="Curiosidades">Curiosidades</option><option value="História">História</option>
@@ -40,12 +40,12 @@
         <option>Envolvente</option><option>Engraçado</option><option>Épico</option><option>Educativo</option><option>Emocionante</option>
       </select></div>
     </div>
-    <button id="create" class="primary">✦ Criar meu conteúdo <span>→</span></button>
-    <p class="hint">Esta versão inicial funciona sem chave de API e gera uma estrutura editável no próprio aparelho.</p>
+    <button id="create" class="primary">✦ Criar com inteligência artificial <span>→</span></button>
+    <p class="hint">Criado com Gemini. O uso depende dos limites gratuitos da API; os resultados podem precisar de revisão factual antes da publicação.</p>
   </section>
 
   <section id="output" class="output hidden">
-    <div class="section-head"><div><span class="step">02</span><h2>Seu conteúdo</h2></div><span class="muted">PRONTO PARA EDITAR</span></div>
+    <div class="section-head"><div><span class="step">02</span><h2>Seu conteúdo</h2></div><span class="muted">CRIADO COM IA</span></div>
     <div class="result-card">
       <div class="result-top"><span class="tag">ROTEIRO</span><button class="small" data-copy="script">Copiar roteiro</button></div>
       <div id="script" class="result-text"></div>
