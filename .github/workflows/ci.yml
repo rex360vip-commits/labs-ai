@@ -1,0 +1,33 @@
+name: Testes automáticos do LABS AI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Código e qualidade
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verificar sintaxe JavaScript
+        run: |
+          node --check app.js
+          node --check api/generate.js
+          node --check api/review.js
+
+      - name: Testar regras de qualidade da IA
+        run: node --test tests/*.test.mjs
