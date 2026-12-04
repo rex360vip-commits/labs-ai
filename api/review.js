@@ -35,6 +35,9 @@ Verifique:
 3. Consistência entre roteiro e cenas: narração deve corresponder ao roteiro e as cenas não devem acrescentar fatos novos duvidosos.
 4. Duração: conte aproximadamente as palavras do roteiro e estime o tempo de narração a 130–150 palavras por minuto. Compare com ${duration} segundos. Informe se está curto, adequado ou longo.
 5. Português: erros claros, frases confusas ou palavras difíceis de narrar.
+6. PROMESSA E QUANTIDADE: confira o tema e o roteiro. Se o tema ou gancho promete um número específico (por exemplo, 5 curiosidades), conte os itens realmente apresentados no roteiro e confirme se todos são distintos. Não confunda frases de introdução com uma curiosidade. Informe claramente qualquer diferença.
+7. AUDITORIA DAS PRÓPRIAS CORREÇÕES: antes de sugerir uma frase substituta, confira se ela corrige o problema identificado, se não contradiz o roteiro e se não introduz fatos novos sem base. Se sugerir um roteiro reescrito, confira item por item, numere os itens quando houver uma quantidade prometida e conte novamente para garantir que a quantidade está correta. Nunca diga que há 5 itens se só houver 4. Não invente curiosidades para completar uma lista; se não tiver segurança, peça verificação.
+8. FIDELIDADE AO MATERIAL: baseie-se somente no tema, roteiro e cenas recebidos nesta solicitação. Não misture exemplos, roteiros anteriores ou informações de outras conversas.
 
 Seja honesto: se não puder confirmar uma afirmação com conhecimento confiável, marque como "precisa de verificação" em vez de inventar uma correção. Não trate esta auditoria como checagem na web.
 Responda em português brasileiro, de forma curta e prática, neste formato:
