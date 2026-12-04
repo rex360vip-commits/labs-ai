@@ -19,3 +19,8 @@ footer{display:flex;justify-content:space-between;color:#657067;padding:20px 2px
 .image-prompt p{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce2dc;font-size:12px;line-height:1.65;margin:0 0 10px}
 .bing-link{display:block;text-align:center;margin-top:14px;padding:13px;border:1px solid #50633a;border-radius:9px;color:var(--lime);font-size:12px;font-weight:800;text-decoration:none}
 .bing-link:active{transform:scale(.99)}
+
+.review-panel{border:1px solid #50633a;background:#111713;border-radius:12px;padding:14px;margin:0 0 16px}
+.review-button{margin-top:0}
+.review-result{margin-top:13px;padding:14px;border:1px solid #303a33;border-radius:10px;background:#0c100e;color:#e1e8e0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.75}
+.review-button:disabled{opacity:.65;cursor:wait}
