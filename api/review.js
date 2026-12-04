@@ -82,10 +82,10 @@ CENAS:
 ${scenes}
 
 REFERÊNCIAS PÚBLICAS ENCONTRADAS (WIKIPÉDIA; material terciário, pode ser incompleto ou não sustentar a afirmação):
-\${referencesText}
+${referencesText}
 
 Verifique:
-1. Afirmações científicas/históricas: se são fatos estabelecidos, estimativas, hipóteses ou especulações. Aponte afirmações apresentadas com certeza indevida. Não invente fontes nem alegue ter pesquisado na internet.
+1. Afirmações científicas/históricas: se são fatos estabelecidos, estimativas, hipóteses ou especulações. Aponte afirmações apresentadas com certeza indevida. Não invente fontes nem alegue que a pesquisa confirmou uma afirmação sem suporte direto.
 2. Números, datas, nomes próprios, comparações e superlativos ("maior", "primeiro", "único"): sinalize quando forem incertos, controversos ou dependentes de medição.
 3. Consistência entre roteiro e cenas: narração deve corresponder ao roteiro e as cenas não devem acrescentar fatos novos duvidosos.
 4. Duração: conte aproximadamente as palavras do roteiro e estime o tempo de narração a 130–150 palavras por minuto. Compare com ${duration} segundos. Informe se está curto, adequado ou longo.
