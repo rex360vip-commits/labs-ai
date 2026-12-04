@@ -36,6 +36,7 @@ async function makeContent() {
     $("script").textContent = data.script;
     $("scenes").textContent = data.scenes;
     $("caption").textContent = data.caption;
+    renderImagePrompts(data.image_prompts || "");
 
     latest = `LABS AI — ${topic}
 ROTEIRO
@@ -43,6 +44,9 @@ ${data.script}
 
 CENAS / STORYBOARD
 ${data.scenes}
+
+PROMPTS DE IMAGEM
+${data.image_prompts || "Não foram gerados prompts de imagem."}
 
 LEGENDA E HASHTAGS
 ${data.caption}`;
@@ -56,6 +60,44 @@ ${data.caption}`;
     button.disabled = false;
     button.innerHTML = originalLabel;
   }
+}
+
+function renderImagePrompts(raw) {
+  const container = $("imagePrompts");
+  container.replaceChildren();
+  const prompts = String(raw || "")
+    .split(/(?=Cena\\s*\\d+\\s*:)/i)
+    .map(item => item.trim())
+    .filter(Boolean);
+
+  if (!prompts.length) {
+    const empty = document.createElement("p");
+    empty.className = "image-help";
+    empty.textContent = "Os prompts de imagem não vieram nesta resposta. Gere o conteúdo novamente.";
+    container.appendChild(empty);
+    return;
+  }
+
+  prompts.forEach((prompt, index) => {
+    const card = document.createElement("div");
+    card.className = "image-prompt";
+    const text = document.createElement("p");
+    text.textContent = prompt;
+    const copy = document.createElement("button");
+    copy.className = "small";
+    copy.type = "button";
+    copy.textContent = "Copiar prompt";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(prompt.replace(/^Cena\\s*\\d+\\s*:\\s*/i, ""));
+        toast("Prompt da cena " + (index + 1) + " copiado!");
+      } catch {
+        toast("Não foi possível copiar. Selecione o texto manualmente.");
+      }
+    });
+    card.append(text, copy);
+    container.appendChild(card);
+  });
 }
 
 function toast(msg) {
