@@ -1,0 +1,88 @@
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Use POST para revisar conteúdo." });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ error: "A IA ainda não está configurada na Vercel." });
+  }
+
+  const body = req.body || {};
+  const script = typeof body.script === "string" ? body.script.slice(0, 9000) : "";
+  const scenes = typeof body.scenes === "string" ? body.scenes.slice(0, 12000) : "";
+  const duration = [30, 45, 60].includes(Number(body.duration)) ? Number(body.duration) : 45;
+  const topic = typeof body.topic === "string" ? body.topic.slice(0, 500) : "";
+
+  if (script.length < 20 || scenes.length < 20) {
+    return res.status(400).json({ error: "Gere um roteiro completo antes de pedir a revisão." });
+  }
+
+  const prompt = `Você é um revisor rigoroso de roteiros curtos em português brasileiro. Faça uma AUDITORIA do conteúdo abaixo antes da publicação.
+Tema: ${topic}
+Duração escolhida: ${duration} segundos.
+
+ROTEIRO:
+${script}
+
+CENAS:
+${scenes}
+
+Verifique:
+1. Afirmações científicas/históricas: se são fatos estabelecidos, estimativas, hipóteses ou especulações. Aponte afirmações apresentadas com certeza indevida. Não invente fontes nem alegue ter pesquisado na internet.
+2. Números, datas, nomes próprios, comparações e superlativos ("maior", "primeiro", "único"): sinalize quando forem incertos, controversos ou dependentes de medição.
+3. Consistência entre roteiro e cenas: narração deve corresponder ao roteiro e as cenas não devem acrescentar fatos novos duvidosos.
+4. Duração: conte aproximadamente as palavras do roteiro e estime o tempo de narração a 130–150 palavras por minuto. Compare com ${duration} segundos. Informe se está curto, adequado ou longo.
+5. Português: erros claros, frases confusas ou palavras difíceis de narrar.
+
+Seja honesto: se não puder confirmar uma afirmação com conhecimento confiável, marque como "precisa de verificação" em vez de inventar uma correção. Não trate esta auditoria como checagem na web.
+Responda em português brasileiro, de forma curta e prática, neste formato:
+RESULTADO: APROVADO / APROVADO COM AJUSTES / PRECISA DE CORREÇÕES
+DURAÇÃO: estimativa em segundos e avaliação em relação à duração escolhida
+PONTOS DE ATENÇÃO: lista dos problemas encontrados; se não houver, diga isso
+CORREÇÕES SUGERIDAS: frases prontas para substituir os trechos problemáticos
+ANTES DE PUBLICAR: uma orientação final objetiva.`;
+
+  const requestBody = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: 1400 }
+  };
+
+  async function callModel(model) {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(18000)
+    });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  }
+
+  try {
+    let result;
+    try {
+      result = await callModel("gemini-3.8-flash");
+    } catch (error) {
+      if (error?.name !== "TimeoutError" && error?.name !== "AbortError") throw error;
+      result = await callModel("gemini-3.5-flash-lite");
+    }
+    if ([404, 429, 503].includes(result.response.status)) {
+      result = await callModel("gemini-3.5-flash-lite");
+    }
+    if (!result.response.ok) {
+      return res.status(result.response.status === 429 ? 429 : 502).json({
+        error: "Não foi possível concluir a revisão agora. Tente novamente em instantes."
+      });
+    }
+    const review = result.data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!review) return res.status(502).json({ error: "A revisão veio vazia. Tente novamente." });
+    return res.status(200).json({ review });
+  } catch (error) {
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    return res.status(500).json({
+      error: timedOut ? "A revisão demorou demais. Tente novamente." : "Não foi possível conectar à IA para revisar."
+    });
+  }
+}
