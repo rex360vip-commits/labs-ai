@@ -63,17 +63,25 @@ ANTES DE PUBLICAR: uma orientação final objetiva.`;
     return { response, data };
   }
 
-  try {
+  async function callWithFallback(primaryModel, fallbackModel) {
     let result;
     try {
-      result = await callModel("gemini-3.8-flash");
+      result = await callModel(primaryModel);
     } catch (error) {
-      if (error?.name !== "TimeoutError" && error?.name !== "AbortError") throw error;
-      result = await callModel("gemini-3.5-flash-lite");
+      const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+      if (!timedOut) throw error;
+      return await callModel(fallbackModel);
     }
+
     if ([404, 429, 503].includes(result.response.status)) {
-      result = await callModel("gemini-3.5-flash-lite");
+      return await callModel(fallbackModel);
     }
+    return result;
+  }
+
+  try {
+    // Faz no máximo uma tentativa principal e uma tentativa alternativa.
+    const result = await callWithFallback("gemini-3.8-flash", "gemini-3.5-flash-lite");
     if (!result.response.ok) {
       return res.status(result.response.status === 429 ? 429 : 502).json({
         error: "Não foi possível concluir a revisão agora. Tente novamente em instantes."
