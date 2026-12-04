@@ -119,30 +119,27 @@ ANTES DE PUBLICAR: uma orientação final objetiva.`;
     return { response, data };
   }
 
-  // Retry apenas falhas transitórias. Erros de autenticação/entrada não melhoram trocando de modelo.
+  // Retry apenas falhas transitórias; autenticação e entrada inválida não melhoram com outro modelo.
   function isRetryableStatus(status) {
     return [404, 408, 425, 429, 500, 502, 503, 504].includes(status);
   }
 
   function isRetryableNetworkError(error) {
-    return error?.name === "TimeoutError" ||
-      error?.name === "AbortError" ||
-      error?.name === "TypeError";
+    return error?.name === "TimeoutError" || error?.name === "AbortError" || error?.name === "TypeError";
   }
 
   async function callWithFallback(primaryModel, fallbackModel) {
+    let first;
     try {
-      const first = await callModel(primaryModel);
-      if (!isRetryableStatus(first.response.status)) {
-        return { ...first, attempts: 1 };
-      }
-      const second = await callModel(fallbackModel);
-      return { ...second, attempts: 2, fallbackReason: `HTTP ${first.response.status}` };
+      first = await callModel(primaryModel);
     } catch (error) {
       if (!isRetryableNetworkError(error)) throw error;
-      const second = await callModel(fallbackModel);
-      return { ...second, attempts: 2, fallbackReason: "falha temporária de conexão ou timeout" };
+      const fallback = await callModel(fallbackModel);
+      return { ...fallback, attempts: 2, fallbackReason: "falha temporária de conexão ou timeout" };
     }
+    if (!isRetryableStatus(first.response.status)) return { ...first, attempts: 1 };
+    const fallback = await callModel(fallbackModel);
+    return { ...fallback, attempts: 2, fallbackReason: "falha HTTP " + first.response.status };
   }
 
   try {
