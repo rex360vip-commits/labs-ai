@@ -1,0 +1,101 @@
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Use POST para gerar conteúdo." });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ error: "A IA ainda não está configurada. Adicione GEMINI_API_KEY nas variáveis da Vercel." });
+  }
+
+  const body = req.body || {};
+  const topic = typeof body.topic === "string" ? body.topic.trim().slice(0, 500) : "";
+  const format = typeof body.format === "string" ? body.format.slice(0, 40) : "Curiosidades";
+  const platform = typeof body.platform === "string" ? body.platform.slice(0, 40) : "TikTok";
+  const duration = [30, 45, 60].includes(Number(body.duration)) ? Number(body.duration) : 45;
+  const tone = typeof body.tone === "string" ? body.tone.slice(0, 40) : "Envolvente";
+
+  if (topic.length < 3) {
+    return res.status(400).json({ error: "Digite um tema com pelo menos 3 caracteres." });
+  }
+
+  const prompt = `Você é roteirista e estrategista de vídeos curtos em português brasileiro.
+Crie conteúdo ORIGINAL, específico e útil sobre o tema: "${topic}".
+Formato: ${format}. Plataforma: ${platform}. Duração: ${duration} segundos. Estilo: ${tone}.
+
+Regras:
+- Não repita o tema como se fosse uma informação.
+- Não use frases vazias como "apresente o contexto" ou "explique o ponto principal".
+- Desenvolva fatos, exemplos ou etapas concretas que realmente respondam ao tema.
+- Se o formato for curiosidades ou Top 10, apresente itens distintos e explique cada um; não invente dados, datas ou descobertas. Se não tiver certeza de um detalhe, use formulação cuidadosa ou não o inclua.
+- Se for tutorial, entregue passos práticos e em ordem.
+- Se for história, conte com começo, desenvolvimento e conclusão, sem inventar fatos históricos.
+- Comece com um gancho forte, mantenha ritmo natural e termine com uma chamada para ação que não pareça forçada.
+- Escreva para narração em voz alta, com frases claras e compatíveis com a duração indicada.
+- Crie de 3 a 5 cenas com tempo aproximado, imagem específica, texto na tela e narração correspondente.
+- Faça uma legenda curta e hashtags relevantes, sem exagerar.
+- Responda SOMENTE com JSON válido, sem Markdown, com exatamente estas chaves: "script", "scenes", "caption". Os três valores devem ser textos completos em português brasileiro.`;
+
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.85,
+          maxOutputTokens: 2600,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              script: { type: "STRING" },
+              scenes: { type: "STRING" },
+              caption: { type: "STRING" }
+            },
+            required: ["script", "scenes", "caption"]
+          }
+        }
+      }),
+      signal: AbortSignal.timeout(25000)
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      const message = data?.error?.message || "O serviço de IA não conseguiu responder.";
+      return res.status(response.status === 429 ? 429 : 502).json({ error: message });
+    }
+
+    const text = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!text) {
+      return res.status(502).json({ error: "A IA retornou uma resposta vazia. Tente novamente." });
+    }
+
+    let result;
+    try {
+      result = JSON.parse(text);
+    } catch {
+      return res.status(502).json({ error: "A IA retornou um formato inesperado. Tente gerar novamente." });
+    }
+
+    if (!result.script || !result.scenes || !result.caption) {
+      return res.status(502).json({ error: "A resposta da IA veio incompleta. Tente novamente." });
+    }
+
+    return res.status(200).json({
+      script: String(result.script),
+      scenes: String(result.scenes),
+      caption: String(result.caption),
+      model: "Gemini 3.8 Flash"
+    });
+  } catch (error) {
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    return res.status(500).json({
+      error: timedOut ? "A IA demorou demais para responder. Tente novamente." : "Não foi possível conectar à IA. Confira sua internet e tente novamente."
+    });
+  }
+}
