@@ -63,7 +63,7 @@ Regras:
         "x-goog-api-key": apiKey
       },
       body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(25000)
+      signal: AbortSignal.timeout(55000)
     });
     const data = await response.json().catch(() => ({}));
     return { response, data, model };
