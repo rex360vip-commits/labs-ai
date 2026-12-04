@@ -41,8 +41,11 @@ Regras:
 - Escreva para narração em voz alta, com frases claras e compatíveis com a duração indicada.
 - Crie de 3 a 5 cenas com tempo aproximado, imagem específica, texto na tela e narração correspondente.
 - Faça uma legenda curta e hashtags relevantes, sem exagerar.
+- Crie também 3 a 5 prompts de imagem, um para cada cena, na mesma ordem. Cada prompt deve descrever uma imagem vertical 9:16, visual cinematográfico detalhado, composição clara, iluminação profissional e sem palavras, letras, logotipos ou marcas d'água na imagem.
+- Os prompts de imagem devem ser descrições visuais concretas e prontas para colar em um gerador de imagens. Podem ser em inglês para melhorar a compatibilidade com geradores, mas não incluam instruções para criar texto na imagem.
+- Entregue os prompts em um único texto, um por linha, no formato "Cena 1: ...", "Cena 2: ...".
 - Faça uma revisão final de qualidade antes de responder: confira fatos, números, português, coerência e se não há palavras truncadas.
-- Responda SOMENTE com JSON válido, sem Markdown, com exatamente estas chaves: "script", "scenes", "caption". Os três valores devem ser textos completos em português brasileiro.`;
+- Responda SOMENTE com JSON válido, sem Markdown, com exatamente estas chaves: "script", "scenes", "caption", "image_prompts". Os quatro valores devem ser textos completos.`;
 
   const requestBody = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -107,7 +110,7 @@ Regras:
       return res.status(502).json({ error: "A IA retornou um formato inesperado. Tente gerar novamente." });
     }
 
-    if (!output.script || !output.scenes || !output.caption) {
+    if (!output.script || !output.scenes || !output.caption || !output.image_prompts) {
       return res.status(502).json({ error: "A resposta da IA veio incompleta. Tente gerar novamente." });
     }
 
@@ -115,6 +118,7 @@ Regras:
       script: String(output.script),
       scenes: String(output.scenes),
       caption: String(output.caption),
+      image_prompts: String(output.image_prompts),
       model: result.model
     });
   } catch (error) {
