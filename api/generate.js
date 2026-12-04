@@ -37,60 +37,78 @@ Regras:
 - Faça uma legenda curta e hashtags relevantes, sem exagerar.
 - Responda SOMENTE com JSON válido, sem Markdown, com exatamente estas chaves: "script", "scenes", "caption". Os três valores devem ser textos completos em português brasileiro.`;
 
-  try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+  const requestBody = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.85,
+      maxOutputTokens: 2600,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          script: { type: "STRING" },
+          scenes: { type: "STRING" },
+          caption: { type: "STRING" }
+        },
+        required: ["script", "scenes", "caption"]
+      }
+    }
+  };
+
+  async function callModel(model) {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
       },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.85,
-          maxOutputTokens: 2600,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              script: { type: "STRING" },
-              scenes: { type: "STRING" },
-              caption: { type: "STRING" }
-            },
-            required: ["script", "scenes", "caption"]
-          }
-        }
-      }),
+      body: JSON.stringify(requestBody),
       signal: AbortSignal.timeout(25000)
     });
+    const data = await response.json().catch(() => ({}));
+    return { response, data, model };
+  }
 
-    const data = await response.json();
-    if (!response.ok) {
-      const message = data?.error?.message || "O serviço de IA não conseguiu responder.";
-      return res.status(response.status === 429 ? 429 : 502).json({ error: message });
+  try {
+    // Tenta primeiro o modelo principal; se estiver indisponível, usa o Flash-Lite.
+    let result = await callModel("gemini-3.8-flash");
+
+    if ([429, 503, 404].includes(result.response.status)) {
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      result = await callModel("gemini-3.5-flash-lite");
     }
 
-    const text = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
-    if (!text) {
-      return res.status(502).json({ error: "A IA retornou uma resposta vazia. Tente novamente." });
+    if (!result.response.ok) {
+      const message = result.data?.error?.message || "O serviço de IA não conseguiu responder.";
+      const status = result.response.status === 429 ? 429 : result.response.status === 503 ? 503 : 502;
+      return res.status(status).json({
+        error: status === 503
+          ? "Os modelos de IA estão temporariamente ocupados. Tente novamente daqui a pouco."
+          : message
+      });
     }
 
-    let result;
+    const generatedText = result.data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!generatedText) {
+      return res.status(502).json({ error: "A IA retornou uma resposta vazia. Tente gerar novamente." });
+    }
+
+    let output;
     try {
-      result = JSON.parse(text);
+      output = JSON.parse(generatedText);
     } catch {
       return res.status(502).json({ error: "A IA retornou um formato inesperado. Tente gerar novamente." });
     }
 
-    if (!result.script || !result.scenes || !result.caption) {
-      return res.status(502).json({ error: "A resposta da IA veio incompleta. Tente novamente." });
+    if (!output.script || !output.scenes || !output.caption) {
+      return res.status(502).json({ error: "A resposta da IA veio incompleta. Tente gerar novamente." });
     }
 
     return res.status(200).json({
-      script: String(result.script),
-      scenes: String(result.scenes),
-      caption: String(result.caption),
-      model: "Gemini 3.8 Flash"
+      script: String(output.script),
+      scenes: String(output.scenes),
+      caption: String(output.caption),
+      model: result.model
     });
   } catch (error) {
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
