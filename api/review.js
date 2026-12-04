@@ -119,20 +119,30 @@ ANTES DE PUBLICAR: uma orientação final objetiva.`;
     return { response, data };
   }
 
-  async function callWithFallback(primaryModel, fallbackModel) {
-    let result;
-    try {
-      result = await callModel(primaryModel);
-    } catch (error) {
-      const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
-      if (!timedOut) throw error;
-      return await callModel(fallbackModel);
-    }
+  // Retry apenas falhas transitórias. Erros de autenticação/entrada não melhoram trocando de modelo.
+  function isRetryableStatus(status) {
+    return [404, 408, 425, 429, 500, 502, 503, 504].includes(status);
+  }
 
-    if ([404, 429, 503].includes(result.response.status)) {
-      return await callModel(fallbackModel);
+  function isRetryableNetworkError(error) {
+    return error?.name === "TimeoutError" ||
+      error?.name === "AbortError" ||
+      error?.name === "TypeError";
+  }
+
+  async function callWithFallback(primaryModel, fallbackModel) {
+    try {
+      const first = await callModel(primaryModel);
+      if (!isRetryableStatus(first.response.status)) {
+        return { ...first, attempts: 1 };
+      }
+      const second = await callModel(fallbackModel);
+      return { ...second, attempts: 2, fallbackReason: `HTTP ${first.response.status}` };
+    } catch (error) {
+      if (!isRetryableNetworkError(error)) throw error;
+      const second = await callModel(fallbackModel);
+      return { ...second, attempts: 2, fallbackReason: "falha temporária de conexão ou timeout" };
     }
-    return result;
   }
 
   try {
