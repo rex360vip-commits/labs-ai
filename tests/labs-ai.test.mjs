@@ -49,3 +49,12 @@ test("as APIs rejeitam métodos diferentes de POST", async () => {
   assert.match(generate, /req\.method !== "POST"/);
   assert.match(review, /req\.method !== "POST"/);
 });
+
+
+test("o revisor consulta referências públicas e exige avaliação crítica das fontes", async () => {
+  const api = await read("../api/review.js");
+  assert.match(api, /pt\.wikipedia\.org\/w\/api\.php/);
+  assert.match(api, /findPublicReferences/);
+  assert.match(api, /A Wikipédia é apenas ponto de partida/);
+  assert.match(api, /Não chame uma afirmação de confirmada só porque encontrou uma página relacionada/);
+});
