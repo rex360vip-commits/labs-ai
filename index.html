@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d0c">
+<title>LABS AI — Estúdio de ideias</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark">✳</span> LABS <b>AI</b></a>
+  <span class="status"><i></i> ESTÚDIO CRIATIVO</span>
+</header>
+<main>
+  <section class="hero">
+    <div class="eyebrow">SEU ESTÚDIO DE CONTEÚDO</div>
+    <h1>Ideias que viram<br><em>conteúdo.</em></h1>
+    <p>Crie roteiros, cenas e legendas para seus vídeos curtos em poucos segundos.</p>
+  </section>
+
+  <section class="workspace">
+    <div class="section-head"><div><span class="step">01</span><h2>Vamos criar</h2></div><span class="muted">CONFIGURE SEU VÍDEO</span></div>
+    <label for="topic">Sobre o que será o vídeo?</label>
+    <textarea id="topic" rows="3" placeholder="Ex.: 5 curiosidades surpreendentes sobre o espaço..."></textarea>
+    <div class="fields">
+      <div><label for="format">Formato</label><select id="format">
+        <option value="Curiosidades">Curiosidades</option><option value="História">História</option>
+        <option value="Motivacional">Motivacional</option><option value="Mistério">Mistério</option>
+        <option value="Top 10">Top 10</option><option value="Tutorial">Tutorial</option>
+        <option value="Quiz">Quiz</option>
+      </select></div>
+      <div><label for="platform">Plataforma</label><select id="platform">
+        <option>TikTok</option><option>YouTube Shorts</option><option>Instagram Reels</option>
+      </select></div>
+      <div><label for="duration">Duração</label><select id="duration">
+        <option value="30">30 segundos</option><option value="45" selected>45 segundos</option><option value="60">60 segundos</option>
+      </select></div>
+      <div><label for="tone">Estilo</label><select id="tone">
+        <option>Envolvente</option><option>Engraçado</option><option>Épico</option><option>Educativo</option><option>Emocionante</option>
+      </select></div>
+    </div>
+    <button id="create" class="primary">✦ Criar meu conteúdo <span>→</span></button>
+    <p class="hint">Esta versão inicial funciona sem chave de API e gera uma estrutura editável no próprio aparelho.</p>
+  </section>
+
+  <section id="output" class="output hidden">
+    <div class="section-head"><div><span class="step">02</span><h2>Seu conteúdo</h2></div><span class="muted">PRONTO PARA EDITAR</span></div>
+    <div class="result-card">
+      <div class="result-top"><span class="tag">ROTEIRO</span><button class="small" data-copy="script">Copiar roteiro</button></div>
+      <div id="script" class="result-text"></div>
+    </div>
+    <div class="result-card">
+      <div class="result-top"><span class="tag">CENAS / STORYBOARD</span><button class="small" data-copy="scenes">Copiar cenas</button></div>
+      <div id="scenes" class="result-text"></div>
+    </div>
+    <div class="result-card">
+      <div class="result-top"><span class="tag">LEGENDA E HASHTAGS</span><button class="small" data-copy="caption">Copiar legenda</button></div>
+      <div id="caption" class="result-text"></div>
+    </div>
+    <button id="download" class="secondary">↓ Baixar conteúdo (.txt)</button>
+  </section>
+  <footer><span>LABS AI</span><span>IDEIAS • CRIAÇÃO • EVOLUÇÃO</span></footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
