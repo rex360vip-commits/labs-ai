@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 let latest = "";
+let latestContent = null;
 
 async function makeContent() {
   const topic = $("topic").value.trim();
@@ -38,6 +39,10 @@ async function makeContent() {
     $("caption").textContent = data.caption;
     renderImagePrompts(data.image_prompts || "");
 
+    latestContent = { topic, script: data.script, scenes: data.scenes };
+    $("reviewResult").classList.add("hidden");
+    $("reviewResult").textContent = "";
+
     latest = `LABS AI — ${topic}
 ROTEIRO
 ${data.script}
@@ -59,6 +64,41 @@ ${data.caption}`;
   } finally {
     button.disabled = false;
     button.innerHTML = originalLabel;
+  }
+}
+
+async function reviewContent() {
+  if (!latestContent) {
+    toast("Crie um conteúdo antes de pedir a revisão.");
+    return;
+  }
+  const button = $("review");
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "Revisando fatos e duração... ⌛";
+  const result = $("reviewResult");
+  result.classList.remove("hidden");
+  result.textContent = "A IA está analisando o roteiro, as cenas e o tempo de narração...";
+  try {
+    const response = await fetch("/api/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...latestContent,
+        duration: Number($("duration").value)
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Não foi possível revisar o conteúdo.");
+    result.textContent = data.review;
+    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    toast("Revisão concluída. Confira os pontos de atenção.");
+  } catch (error) {
+    result.textContent = error.message || "Erro ao revisar.";
+    toast(result.textContent);
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
   }
 }
 
@@ -108,6 +148,7 @@ function toast(msg) {
 }
 
 $("create").addEventListener("click", makeContent);
+$("review").addEventListener("click", reviewContent);
 
 document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", async () => {
   const value = $(btn.dataset.copy).textContent;
