@@ -29,6 +29,13 @@ Regras:
 - Não use frases vazias como "apresente o contexto" ou "explique o ponto principal".
 - Desenvolva fatos, exemplos ou etapas concretas que realmente respondam ao tema.
 - PRIORIDADE MÁXIMA: precisão factual. Antes de responder, revise mentalmente cada número, data, nome, comparação e afirmação científica. Corrija qualquer erro antes de entregar.
+- Faça uma checagem factual item por item, não apenas uma revisão geral. Para cada afirmação, pergunte: isso é fato bem estabelecido, estimativa, hipótese ou especulação?
+- Só apresente como confirmado aquilo que é amplamente estabelecido. Não use palavras como "confirmado", "comprovado" ou "descoberto" quando a evidência for indireta, teórica, limitada ou controversa.
+- Em ciência, não confunda simulação, previsão de modelos, experimento de laboratório e observação direta. Identifique corretamente o tipo de evidência quando isso for importante.
+- Exemplo obrigatório de cuidado: a chamada "chuva de diamantes" em Júpiter e Saturno é uma hipótese apoiada por modelos e estudos, não uma chuva diretamente observada nesses planetas. Se mencionar o tema, use linguagem como "cientistas propõem" ou "modelos sugerem", nunca "confirmada".
+- Em comparações de tamanho ou altura, compare medidas equivalentes e explique a referência de medição. Não misture altura a partir da base com altitude acima do nível do mar sem avisar.
+- Se houver dúvida relevante sobre um fato, prefira retirar o item ou explicar a incerteza de forma simples. É melhor entregar menos curiosidades confiáveis do que várias afirmações sensacionalistas.
+- Não invente fontes, estudos, instituições ou referências para dar aparência de credibilidade.
 - Não invente fatos, datas, estatísticas, citações, estudos ou descobertas. Se não tiver segurança em um detalhe, retire-o ou deixe explícito que é uma hipótese/possibilidade.
 - Em temas científicos, diferencie fatos confirmados de hipóteses. Não transforme possibilidades em certezas.
 - Se o formato for curiosidades ou Top 10, apresente itens distintos e explique cada um; não repita a mesma ideia com palavras diferentes.
