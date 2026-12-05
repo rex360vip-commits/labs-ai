@@ -83,3 +83,13 @@ test("interface explica que a alternativa é tentada automaticamente", async () 
   assert.match(app, /modelo alternativo/);
   assert.match(app, /Conectando à IA/);
 });
+
+
+test("o plano de vídeo exige 4 a 8 cenas e normaliza os tempos para a duração solicitada", async () => {
+  const api = await read("../api/video-plan.js");
+  assert.match(api, /plan\.scenes\.length<4\|\|plan\.scenes\.length>8/);
+  assert.match(api, /Corrige tempos inconsistentes da IA/);
+  assert.match(api, /cursor\+=durations\[index\]/);
+  assert.match(api, /end_seconds:end/);
+  assert.match(api, /timecode:stamp\(start\)/);
+});
