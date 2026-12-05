@@ -175,42 +175,110 @@
     const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
     ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
   }
+  function secondsFromTimecode(value) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    const match = String(value || "").match(/(\\d{1,2}):(\\d{2})(?::(\\d{2}))?/);
+    if (!match) return null;
+    return match[3] ? Number(match[1])*3600 + Number(match[2])*60 + Number(match[3]) : Number(match[1])*60 + Number(match[2]);
+  }
+  function sceneDurations(scenes) {
+    const parsed = scenes.map(scene => {
+      const start = Number.isFinite(Number(scene.start_seconds)) && scene.start_seconds !== "" ? Number(scene.start_seconds) : null;
+      const end = Number.isFinite(Number(scene.end_seconds)) && scene.end_seconds !== "" ? Number(scene.end_seconds) : null;
+      if (start !== null && end !== null && end > start) return end - start;
+      const range = String(scene.timecode || "").match(/(\\d{1,2}:\\d{2}(?::\\d{2})?)\\s*[-–—]\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?)/);
+      if (range) {
+        const a = secondsFromTimecode(range[1]), b = secondsFromTimecode(range[2]);
+        if (a !== null && b !== null && b > a) return b-a;
+      }
+      return null;
+    });
+    if (parsed.every(value => value !== null)) return parsed;
+    const requested = Number(byId("duration")?.value || 60);
+    const total = Number.isFinite(requested) && requested > 0 ? requested : 60;
+    const each = total / scenes.length;
+    return scenes.map((_, index) => parsed[index] ?? each);
+  }
   async function exportVideo() {
     const plan=typeof latestPlan!=="undefined"?latestPlan:window.latestPlan;
     if(!plan?.scenes?.length){status("Gere um plano antes de exportar.");return;}
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status("Este navegador não oferece gravação de vídeo compatível.");return;}
     const button=byId("exportWebm");button.disabled=true;
+    let stream=null;
     try{
       const vertical=byId("mediaAspect")?.value==="vertical",width=vertical?720:1280,height=vertical?1280:720;
       const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-      const ctx=canvas.getContext("2d"),images=await Promise.all(selectedImages.map(item=>item?loadImage(item.url):Promise.resolve(null)));
+      const ctx=canvas.getContext("2d");
+      const images=await Promise.all(selectedImages.map(item=>item?loadImage(item.url):Promise.resolve(null)));
+      const durations=sceneDurations(plan.scenes);
+      const totalDuration=durations.reduce((sum,value)=>sum+value,0);
       const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
       if(!mime)throw new Error("O navegador não oferece um formato WebM compatível.");
-      const stream=canvas.captureStream(24),chunks=[],recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
-      const finished=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(new Error("Falha ao gravar o vídeo."));recorder.onstop=()=>resolve(new Blob(chunks,{type:mime}));});
-      recorder.start(500);
-      const durations=plan.scenes.map(scene=>Math.max(3,Math.min(15,(Number(scene.end_seconds)||5)-(Number(scene.start_seconds)||0))));
+      stream=canvas.captureStream(24);
+      const chunks=[],recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
+      const finished=new Promise((resolve,reject)=>{
+        recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+        recorder.onerror=()=>reject(new Error("Falha ao gravar o vídeo."));
+        recorder.onstop=()=>resolve(new Blob(chunks,{type:mime}));
+      });
+      const drawFrame=(scene,image,elapsed,duration)=>{
+        ctx.clearRect(0,0,width,height);
+        if(image){
+          const zoom=1+Math.min(0.055,(elapsed/duration)*0.055);
+          const scale=Math.max(width/image.width,height/image.height)*zoom;
+          const sw=width/scale,sh=height/scale;
+          const drift=Math.min(1,elapsed/duration);
+          const sx=Math.max(0,Math.min(image.width-sw,(image.width-sw)*0.45*drift));
+          const sy=Math.max(0,Math.min(image.height-sh,(image.height-sh)*0.35*drift));
+          ctx.drawImage(image,sx,sy,sw,sh,0,0,width,height);
+        }else{
+          const gradient=ctx.createLinearGradient(0,0,width,height);
+          gradient.addColorStop(0,"#172b36");gradient.addColorStop(1,"#080d18");
+          ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+          ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
+          ctx.font="600 "+(vertical?30:36)+"px Arial";
+          ctx.fillText("Imagem indisponível",width/2,height*0.48,width*0.82);
+        }
+        const fade=Math.min(1,elapsed/0.45);
+        ctx.fillStyle="rgba(0,0,0,"+(0.52*fade)+")";ctx.fillRect(0,height*0.68,width,height*0.32);
+        ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
+        const title=esc(scene.on_screen_text||plan.title||"");
+        let font=vertical?42:48;ctx.font="700 "+font+"px Arial";
+        while(ctx.measureText(title).width>width*0.84&&font>22){font-=2;ctx.font="700 "+font+"px Arial";}
+        ctx.fillText(title,width/2,height*0.79,width*0.84);
+        ctx.font=(vertical?22:25)+"px Arial";ctx.fillStyle="#d9f4ad";
+        ctx.fillText("LABS AI",width/2,height*0.91);
+      };
+      drawFrame(plan.scenes[0],images[0],0,durations[0]);
+      recorder.start();
       for(let i=0;i<plan.scenes.length;i++){
         const scene=plan.scenes[i],duration=durations[i],started=performance.now();
-        while(performance.now()-started<duration*1000){
-          drawCover(ctx,images[i],width,height);
-          const fade=Math.min(1,(performance.now()-started)/350);
-          ctx.fillStyle="rgba(0,0,0,"+(0.48*fade)+")";ctx.fillRect(0,height*0.68,width,height*0.32);
-          ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
-          const title=esc(scene.on_screen_text||plan.title),maxWidth=width*0.84;let font=vertical?42:48;ctx.font="700 "+font+"px Arial";
-          while(ctx.measureText(title).width>maxWidth&&font>22){font-=2;ctx.font="700 "+font+"px Arial";}
-          ctx.fillText(title,width/2,height*0.79,maxWidth);
-          ctx.font=(vertical?22:25)+"px Arial";ctx.fillStyle="#d9f4ad";ctx.fillText("LABS AI",width/2,height*0.91);
-          await wait(40);
-        }
-        status("Montando cena "+(i+1)+" de "+plan.scenes.length+"…");
+        await new Promise(resolve=>{
+          const tick=now=>{
+            const elapsed=Math.min(duration,(now-started)/1000);
+            drawFrame(scene,images[i],elapsed,duration);
+            if(elapsed>=duration) resolve();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+        status("Montando cena "+(i+1)+" de "+plan.scenes.length+" · "+Math.round(((durations.slice(0,i+1).reduce((a,b)=>a+b,0))/totalDuration)*100)+"%…");
       }
-      recorder.stop();const blob=await finished;stream.getTracks().forEach(track=>track.stop());
-      const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="labs-ai-previa-"+(vertical?"vertical":"horizontal")+".webm";a.click();
+      recorder.stop();
+      const blob=await finished;
+      stream.getTracks().forEach(track=>track.stop());stream=null;
+      if(!blob||blob.size<1000)throw new Error("O arquivo de vídeo ficou vazio. Tente exportar novamente.");
+      const url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="labs-ai-previa-"+(vertical?"vertical":"horizontal")+".webm";
+      document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
-      status("Prévia WebM exportada. Sem narração ou música incorporadas.");
-    }catch(error){status(error.message||"Não foi possível exportar neste navegador.");}
-    finally{button.disabled=false;}
+      status("Prévia WebM exportada com "+Math.round(totalDuration)+" segundos e "+plan.scenes.length+" cenas. A narração ainda não está incorporada.");
+    }catch(error){
+      status(error.message||"Não foi possível exportar neste navegador.");
+    }finally{
+      if(stream)stream.getTracks().forEach(track=>track.stop());
+      button.disabled=false;
+    }
   }
   document.addEventListener("DOMContentLoaded",()=>{
     byId("findImages")?.addEventListener("click",findImages);
