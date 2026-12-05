@@ -50,6 +50,7 @@
       <button id="speakNarration" class="secondary">▶ Ouvir narração</button>
       <button id="stopNarration" class="secondary">Parar voz</button>
     </div>
+    <label for="mediaAspect">Formato da prévia</label><select id="mediaAspect"><option value="vertical">Vertical (9:16)</option><option value="horizontal">Horizontal (16:9)</option></select>
     <div id="mediaScenes"></div>
     <button id="exportWebm" class="primary" disabled>Exportar prévia de vídeo (.webm)</button>
     <p id="mediaStatus" class="hint" aria-live="polite">Gere um plano e depois busque imagens para liberar a exportação.</p>
@@ -58,5 +59,6 @@
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/studio.js"></script>
+<script src="/studio-media.js"></script>
 </body>
 </html>
