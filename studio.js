@@ -25,7 +25,7 @@ $("generate").addEventListener("click",async()=>{
   const topic=$("topic").value.trim();if(topic.length<3){toast("Digite um tema com pelo menos 3 caracteres.");$("topic").focus();return}
   const button=$("generate");button.disabled=true;button.textContent="A IA está planejando as cenas…";
   try{
-    const response=await fetch("/api/video-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic,format:$("format").value,style:$("style").value,duration:Number($("duration").value),mode:$("mode").value})});
+    const response=await fetch("/api/video-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic,format:$("format").value,style:$("style").value,duration:Number($("duration").value)})});
     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Não foi possível criar o plano.");
     if(!data.plan||!Array.isArray(data.plan.scenes)||!data.plan.narration)throw new Error("A resposta da IA veio incompleta. Tente novamente.");
     latestPlan=data.plan;$("narration").textContent=data.plan.narration;$("caption").textContent=(data.plan.caption||"")+"\n\n"+(data.plan.hashtags||[]).join(" ");renderScenes(data.plan.scenes);$("results").classList.remove("hidden");$("results").scrollIntoView({behavior:"smooth"});toast("Plano de vídeo criado!");
