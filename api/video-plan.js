@@ -75,7 +75,28 @@ Use exatamente as chaves indicadas e 4 a 8 cenas.`;
     const raw=result.data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim();
     if(!raw)return res.status(502).json({error:"A IA retornou uma resposta vazia."});
     let plan;try{plan=JSON.parse(raw)}catch{return res.status(502).json({error:"A IA retornou um formato inesperado. Tente novamente."})}
-    if(!plan.narration||!Array.isArray(plan.scenes)||plan.scenes.length<3)return res.status(502).json({error:"O plano veio incompleto. Tente gerar novamente."});
+    if(!plan.narration||!Array.isArray(plan.scenes)||plan.scenes.length<4||plan.scenes.length>8)return res.status(502).json({error:"O plano veio incompleto ou fora do limite de 4 a 8 cenas. Tente gerar novamente."});
+    // Corrige tempos inconsistentes da IA: cenas contíguas e duração total igual à solicitada.
+    const rawDurations=plan.scenes.map(scene=>{
+      const start=Number(scene.start_seconds),end=Number(scene.end_seconds);
+      return Number.isFinite(start)&&Number.isFinite(end)&&end>start?end-start:null;
+    });
+    const validDurations=rawDurations.every(value=>value!==null);
+    const sourceTotal=validDurations?rawDurations.reduce((sum,value)=>sum+value,0):0;
+    const durations=validDurations&&sourceTotal>0
+      ?rawDurations.map(value=>value*duration/sourceTotal)
+      :plan.scenes.map(()=>duration/plan.scenes.length);
+    let cursor=0;
+    plan.scenes=plan.scenes.map((scene,index)=>{
+      const start=Math.round(cursor*100)/100;
+      cursor+=durations[index];
+      const end=index===plan.scenes.length-1?duration:Math.round(cursor*100)/100;
+      const stamp=seconds=>{
+        const minutes=Math.floor(seconds/60),remaining=Math.floor(seconds%60);
+        return String(minutes).padStart(2,"0")+":"+String(remaining).padStart(2,"0");
+      };
+      return {...scene,start_seconds:start,end_seconds:end,timecode:stamp(start)+"–"+stamp(end)};
+    });
     return res.status(200).json({plan});
   }catch(error){
     console.error("[video-plan] Unexpected handler error", {message:String(error?.message||error).slice(0,180)});
