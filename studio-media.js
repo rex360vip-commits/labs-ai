@@ -5,39 +5,49 @@
   const esc = value => String(value || "");
   const stopWords = new Set(["cinematic","wide","shot","style","documentary","photorealistic","scientific","visualization","central","composition","versatile","cropping","image","without","text","high","quality","dramatic","lighting","realistic","detailed","scene","visual","the","and","with","from","into","that","this","for","over","under","bright","glowing","massive","beautiful","estilo","cinematografico","documentario","mostrando","representando","destacando","formato","panoramico","enquadramento","central","lento","lenta","imagem","cena","uma","um","uns","umas","sob","sobre","com","para","por","que","dos","das","nos","nas","sem","mais","como","seu","sua","seus","suas","entre","atraves","antiga","antigo","luz","rede","invisivel","pessoa","silhueta","contemplando","imensidao","horizonte","espacial"]);
   const conceptMap = [
-    [/observatorio|astronom|telescopio|ceu estrelado/i, "astronomical observatory telescope stars"],
-    [/nebulosa/i, "nebula deep space astronomy"],
-    [/materia escura|dark matter/i, "dark matter cosmic web scientific visualization"],
-    [/buraco negro/i, "black hole space astronomy"],
-    [/galaxia/i, "galaxy space astronomy"],
-    [/planeta|marte|terra|lua/i, "planet astronomy"],
-    [/silhueta|pessoa contemplando|horizonte espacial/i, "person silhouette looking at stars night sky"],
-    [/oceano|mar|praia/i, "ocean sea coast"],
-    [/floresta|arvore|natureza/i, "forest trees nature"],
-    [/cidade|predio|arquitetura/i, "city skyline architecture"]
+    {pattern:/galaxias espirais|galaxia espiral|spiral galax/i,query:"spiral galaxy NASA astronomy",aliases:["spiral galaxy","spiral","galaxy","andromeda","whirlpool galaxy"]},
+    {pattern:/transicao entre planetas|planetas distantes|planetas|planet/i,query:"planet solar system NASA space",aliases:["planet","mars","jupiter","saturn","solar system","exoplanet"]},
+    {pattern:/ondas sonoras|som|sonora|acustic|sound wave/i,query:"sound waves space sonification waveform astronomy",aliases:["sound wave","sound","sonification","waveform","frequency","acoustic","pressure wave"]},
+    {pattern:/nebulosa|nascimento.*estelar|colapso estelar|stellar nursery|star formation/i,query:"nebula star formation stellar nursery NASA",aliases:["nebula","star formation","stellar nursery","supernova","protostar","stellar"]},
+    {pattern:/superficie marciana|marciana|marte|vulcao gigante|olympus mons/i,query:"Mars Olympus Mons volcano NASA",aliases:["mars","olympus mons","martian","volcano","mars surface"]},
+    {pattern:/aglomerado de galaxias|aglomerados de galaxias|luz ancestral|galaxy cluster|lente gravitacional/i,query:"galaxy cluster deep field gravitational lensing NASA",aliases:["galaxy cluster","cluster of galaxies","deep field","gravitational lens","galaxies","cosmic"]},
+    {pattern:/observatorio|astronom|telescopio|ceu estrelado/i,query:"astronomical observatory telescope stars",aliases:["observatory","telescope","astronomy","star field"]},
+    {pattern:/materia escura|dark matter/i,query:"dark matter cosmic web scientific visualization",aliases:["dark matter","cosmic web","matter simulation"]},
+    {pattern:/buraco negro|black hole/i,query:"black hole space astronomy",aliases:["black hole","event horizon","accretion disk"]},
+    {pattern:/silhueta|pessoa contemplando|horizonte espacial/i,query:"person silhouette looking at stars night sky",aliases:["silhouette","person","night sky","stars"]}
   ];
-  function searchTerms(scene) {
-    const raw = [scene.image_prompt, scene.visual, scene.narration].filter(Boolean).join(" ");
-    const normalized = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-    const mapped = conceptMap.filter(([pattern])=>pattern.test(normalized)).map(([,term])=>term);
-    const tokens = normalized.replace(/[^a-z0-9 ]/g," ").split(/\\s+/)
-      .filter(word=>word.length>3&&!stopWords.has(word));
-    const unique=[...new Set(tokens)];
-    const phrases=[];
-    const cleaned=unique.slice(0,8).join(" ");
-    if(cleaned.length>5) phrases.push(cleaned);
-    if(unique.length>2) phrases.push(unique.slice(0,4).join(" "));
-    return [...new Set([...mapped,...phrases].filter(q=>q.length>4))].slice(0,5);
+  function normalize(value) {
+    return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
   }
-  function relevanceScore(page, info, scene) {
+  function searchTerms(scene) {
+    const raw=[scene.image_prompt,scene.visual,scene.narration].filter(Boolean).join(" ");
+    const normalized=normalize(raw);
+    const mapped=conceptMap.filter(item=>item.pattern.test(normalized)).map(item=>item.query);
+    const tokens=normalized.replace(/[^a-z0-9 ]/g," ").split(/\\s+/)
+      .filter(word=>word.length>4&&!stopWords.has(word));
+    const unique=[...new Set(tokens)];
+    const fallback=[];
+    if(!mapped.length&&unique.length>=2) fallback.push(unique.slice(0,5).join(" "));
+    return [...new Set([...mapped,...fallback])].slice(0,5);
+  }
+  function relevanceScore(page,info,scene) {
     const meta=info.extmetadata||{};
     const plain=key=>String(meta[key]?.value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").toLowerCase();
-    const haystack=(page.title+" "+plain("ObjectName")+" "+plain("ImageDescription")).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
-    const normalizedScene=[scene.image_prompt,scene.visual].filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-    const terms=normalizedScene.replace(/[^a-z0-9 ]/g," ").split(/\\s+/).filter(w=>w.length>4&&!stopWords.has(w));
+    const haystack=normalize(page.title+" "+plain("ObjectName")+" "+plain("ImageDescription"));
+    const sceneText=normalize([scene.image_prompt,scene.visual,scene.narration].filter(Boolean).join(" "));
+    const matched=conceptMap.filter(item=>item.pattern.test(sceneText));
     let score=0;
-    for(const term of new Set(terms)) if(haystack.includes(term)) score+=term.length>7?3:1;
-    for(const [pattern] of conceptMap) if(pattern.test(normalizedScene)&&pattern.test(haystack)) score+=5;
+    if(matched.length){
+      for(const item of matched){
+        for(const alias of item.aliases){
+          const a=normalize(alias);
+          if(haystack.includes(a)) score+=a.length>10?5:3;
+        }
+      }
+    }else{
+      const terms=sceneText.replace(/[^a-z0-9 ]/g," ").split(/\\s+/).filter(w=>w.length>5&&!stopWords.has(w));
+      for(const term of new Set(terms)) if(haystack.includes(term)) score+=2;
+    }
     return score;
   }
   async function commonsSearch(query, scene) {
