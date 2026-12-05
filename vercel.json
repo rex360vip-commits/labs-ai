@@ -2,6 +2,9 @@
   "functions": {
     "api/generate.js": {
       "maxDuration": 120
+    },
+    "api/video-plan.js": {
+      "maxDuration": 60
     }
   }
 }
