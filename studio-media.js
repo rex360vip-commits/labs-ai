@@ -58,7 +58,7 @@
         }
       }
     }else{
-      const terms=sceneText.replace(/[^a-z0-9 ]/g," ").split(/\\s+/).filter(w=>w.length>5&&!stopWords.has(w));
+      const terms=sceneText.replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>5&&!stopWords.has(w));
       for(const term of new Set(terms)){
         if(title.includes(term)) score+=4;
         if(objectName.includes(term)) score+=3;
