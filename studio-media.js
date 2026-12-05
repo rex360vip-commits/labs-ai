@@ -3,47 +3,74 @@
   let selectedImages = [];
   const status = message => { const el=byId("mediaStatus"); if(el) el.textContent=message; };
   const esc = value => String(value || "");
-  const stopWords = new Set(["cinematic","wide","shot","style","documentary","photorealistic","scientific","visualization","central","composition","versatile","cropping","image","without","text","high","quality","dramatic","lighting","realistic","detailed","scene","visual","the","and","with","from","into","that","this","for","over","under","bright","glowing","massive","beautiful"]);
+  const stopWords = new Set(["cinematic","wide","shot","style","documentary","photorealistic","scientific","visualization","central","composition","versatile","cropping","image","without","text","high","quality","dramatic","lighting","realistic","detailed","scene","visual","the","and","with","from","into","that","this","for","over","under","bright","glowing","massive","beautiful","estilo","cinematografico","documentario","mostrando","representando","destacando","formato","panoramico","enquadramento","central","lento","lenta","imagem","cena","uma","um","uns","umas","sob","sobre","com","para","por","que","dos","das","nos","nas","sem","mais","como","seu","sua","seus","suas","entre","atraves","antiga","antigo","luz","rede","invisivel","pessoa","silhueta","contemplando","imensidao","horizonte","espacial"]);
+  const conceptMap = [
+    [/observatorio|astronom|telescopio|ceu estrelado/i, "astronomical observatory telescope stars"],
+    [/nebulosa/i, "nebula deep space astronomy"],
+    [/materia escura|dark matter/i, "dark matter cosmic web scientific visualization"],
+    [/buraco negro/i, "black hole space astronomy"],
+    [/galaxia/i, "galaxy space astronomy"],
+    [/planeta|marte|terra|lua/i, "planet astronomy"],
+    [/silhueta|pessoa contemplando|horizonte espacial/i, "person silhouette looking at stars night sky"],
+    [/oceano|mar|praia/i, "ocean sea coast"],
+    [/floresta|arvore|natureza/i, "forest trees nature"],
+    [/cidade|predio|arquitetura/i, "city skyline architecture"]
+  ];
   function searchTerms(scene) {
-    const raw = [scene.visual, scene.image_prompt, scene.on_screen_text].filter(Boolean).join(" ");
-    const tokens = raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
-      .replace(/[^a-z0-9 ]/g," ").split(/\s+/)
-      .filter(word=>word.length>2&&!stopWords.has(word));
+    const raw = [scene.image_prompt, scene.visual, scene.narration].filter(Boolean).join(" ");
+    const normalized = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    const mapped = conceptMap.filter(([pattern])=>pattern.test(normalized)).map(([,term])=>term);
+    const tokens = normalized.replace(/[^a-z0-9 ]/g," ").split(/\\s+/)
+      .filter(word=>word.length>3&&!stopWords.has(word));
     const unique=[...new Set(tokens)];
-    const first=unique.slice(0,6).join(" ");
-    const second=unique.slice(6,12).join(" ");
-    return [...new Set([first,second,unique.slice(0,3).join(" ")].filter(q=>q.length>4))];
+    const phrases=[];
+    const cleaned=unique.slice(0,8).join(" ");
+    if(cleaned.length>5) phrases.push(cleaned);
+    if(unique.length>2) phrases.push(unique.slice(0,4).join(" "));
+    return [...new Set([...mapped,...phrases].filter(q=>q.length>4))].slice(0,5);
   }
-  async function commonsSearch(query) {
+  function relevanceScore(page, info, scene) {
+    const meta=info.extmetadata||{};
+    const plain=key=>String(meta[key]?.value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").toLowerCase();
+    const haystack=(page.title+" "+plain("ObjectName")+" "+plain("ImageDescription")).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+    const normalizedScene=[scene.image_prompt,scene.visual].filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    const terms=normalizedScene.replace(/[^a-z0-9 ]/g," ").split(/\\s+/).filter(w=>w.length>4&&!stopWords.has(w));
+    let score=0;
+    for(const term of new Set(terms)) if(haystack.includes(term)) score+=term.length>7?3:1;
+    for(const [pattern] of conceptMap) if(pattern.test(normalizedScene)&&pattern.test(haystack)) score+=5;
+    return score;
+  }
+  async function commonsSearch(query, scene) {
     const params=new URLSearchParams({
-      action:"query",generator:"search",gsrsearch:"filetype:bitmap "+query,
-      gsrnamespace:"6",gsrlimit:"5",prop:"imageinfo",
-      iiprop:"url|extmetadata",iiurlwidth:"1280",format:"json",origin:"*"
+      action:"query",list:"search",srsearch:"filetype:bitmap "+query,
+      srnamespace:"6",srlimit:"10",format:"json",origin:"*"
     });
     const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{signal:AbortSignal.timeout(12000)});
     if(!response.ok) throw new Error("A busca de imagens não respondeu ("+response.status+").");
     const data=await response.json();
-    const pages=Object.values(data.query?.pages||{});
-    for(const page of pages){
-      const info=page.imageinfo?.[0];
-      if(!info) continue;
+    const pages=data.query?.search||[];
+    if(!pages.length) return null;
+    const titles=pages.map(page=>page.title).join("|");
+    const detailParams=new URLSearchParams({action:"query",titles,prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1280",format:"json",origin:"*"});
+    const detailResponse=await fetch("https://commons.wikimedia.org/w/api.php?"+detailParams.toString(),{signal:AbortSignal.timeout(12000)});
+    if(!detailResponse.ok) throw new Error("Não foi possível carregar os detalhes das imagens.");
+    const detail=await detailResponse.json();
+    const candidates=Object.values(detail.query?.pages||{}).map(page=>{
+      const info=page.imageinfo?.[0];if(!info)return null;
       const meta=info.extmetadata||{};
       const plain=key=>String(meta[key]?.value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").trim();
       const url=info.thumburl||info.url;
-      if(url&&info.descriptionurl) return {
-        title:page.title,url,source:info.descriptionurl,
-        license:plain("LicenseShortName")||"Consulte a página da imagem",
-        artist:plain("Artist")||"Autor não informado",credit:plain("Credit")
-      };
-    }
-    return null;
+      if(!url||!info.descriptionurl)return null;
+      return {title:page.title,url,source:info.descriptionurl,license:plain("LicenseShortName")||"Consulte a página da imagem",artist:plain("Artist")||"Autor não informado",credit:plain("Credit"),score:relevanceScore(page,info,scene)};
+    }).filter(Boolean).sort((a,b)=>b.score-a.score);
+    return candidates[0]||null;
   }
   async function findForScene(scene,used) {
     const queries=searchTerms(scene);
     for(const query of queries){
       try{
-        const item=await commonsSearch(query);
-        if(item&&!used.has(item.url)){used.add(item.url);return item;}
+        const item=await commonsSearch(query,scene);
+        if(item&&item.score>=3&&!used.has(item.url)){used.add(item.url);return item;}
       }catch(error){console.warn("Wikimedia search attempt failed",query,error);}
     }
     return null;
