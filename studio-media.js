@@ -21,7 +21,7 @@
     {pattern:/silhueta|pessoa contemplando|horizonte espacial/i,query:"person silhouette looking at stars night sky",aliases:["silhouette","person","night sky","stars"]}
   ];
   function normalize(value) {
-    return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   }
   function searchTerms(scene) {
     const raw=[scene.image_prompt,scene.visual].filter(Boolean).join(" ");
@@ -41,7 +41,9 @@
   function relevanceScore(page,info,scene) {
     const meta=info.extmetadata||{};
     const plain=key=>String(meta[key]?.value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").toLowerCase();
-    const haystack=normalize(page.title+" "+plain("ObjectName")+" "+plain("ImageDescription"));
+    const title=normalize(page.title);
+    const objectName=normalize(plain("ObjectName"));
+    const description=normalize(plain("ImageDescription"));
     const sceneText=normalize([scene.image_prompt,scene.visual].filter(Boolean).join(" "));
     const matched=conceptMap.filter(item=>item.pattern.test(sceneText));
     let score=0;
@@ -49,16 +51,23 @@
       for(const item of matched){
         for(const alias of item.aliases){
           const a=normalize(alias);
-          if(haystack.includes(a)) score+=a.length>10?5:3;
+          if(a.length<4) continue;
+          if(title.includes(a)) score+=6;
+          if(objectName.includes(a)) score+=5;
+          if(description.includes(a)) score+=2;
         }
       }
     }else{
       const terms=sceneText.replace(/[^a-z0-9 ]/g," ").split(/\\s+/).filter(w=>w.length>5&&!stopWords.has(w));
-      for(const term of new Set(terms)) if(haystack.includes(term)) score+=2;
+      for(const term of new Set(terms)){
+        if(title.includes(term)) score+=4;
+        if(objectName.includes(term)) score+=3;
+        if(description.includes(term)) score+=1;
+      }
     }
     return score;
   }
-  async function commonsSearch(query, scene) {
+  async function commonsSearch(query, scene, used) {
     const params=new URLSearchParams({
       action:"query",list:"search",srsearch:"filetype:bitmap "+query,
       srnamespace:"6",srlimit:"20",format:"json",origin:"*"
@@ -80,15 +89,15 @@
       const url=info.thumburl||info.url;
       if(!url||!info.descriptionurl)return null;
       return {title:page.title,url,source:info.descriptionurl,license:plain("LicenseShortName")||"Consulte a página da imagem",artist:plain("Artist")||"Autor não informado",credit:plain("Credit"),score:relevanceScore(page,info,scene)};
-    }).filter(Boolean).sort((a,b)=>b.score-a.score);
+    }).filter(item=>item&&!used.has(item.url)).sort((a,b)=>b.score-a.score);
     return candidates[0]||null;
   }
   async function findForScene(scene,used) {
     const queries=searchTerms(scene);
     for(const query of queries){
       try{
-        const item=await commonsSearch(query,scene);
-        if(item&&item.score>=2&&!used.has(item.url)){used.add(item.url);return item;}
+        const item=await commonsSearch(query,scene,used);
+        if(item&&item.score>=3){used.add(item.url);return item;}
       }catch(error){console.warn("Wikimedia search attempt failed",query,error);}
     }
     return null;
