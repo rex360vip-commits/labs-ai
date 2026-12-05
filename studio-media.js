@@ -7,20 +7,24 @@
   const conceptMap = [
     {pattern:/galaxias espirais|galaxia espiral|spiral galax/i,query:"spiral galaxy NASA astronomy",aliases:["spiral galaxy","spiral","galaxy","andromeda","whirlpool galaxy"]},
     {pattern:/transicao entre planetas|planetas distantes|planetas|planet/i,query:"planet solar system NASA space",aliases:["planet","mars","jupiter","saturn","solar system","exoplanet"]},
-    {pattern:/ondas sonoras|som|sonora|acustic|sound wave/i,query:"sound waves space sonification waveform astronomy",aliases:["sound wave","sound","sonification","waveform","frequency","acoustic","pressure wave"]},
+    {pattern:/ondas sonoras|onda sonora|sonora|acustic|sound wave|sonification/i,query:"sound waves space sonification waveform astronomy",aliases:["sound wave","sound","sonification","waveform","frequency","acoustic","pressure wave"]},
     {pattern:/nebulosa|nascimento.*estelar|colapso estelar|stellar nursery|star formation/i,query:"nebula star formation stellar nursery NASA",aliases:["nebula","star formation","stellar nursery","supernova","protostar","stellar"]},
     {pattern:/superficie marciana|marciana|marte|vulcao gigante|olympus mons/i,query:"Mars Olympus Mons volcano NASA",aliases:["mars","olympus mons","martian","volcano","mars surface"]},
     {pattern:/aglomerado de galaxias|aglomerados de galaxias|luz ancestral|galaxy cluster|lente gravitacional/i,query:"galaxy cluster deep field gravitational lensing NASA",aliases:["galaxy cluster","cluster of galaxies","deep field","gravitational lens","galaxies","cosmic"]},
     {pattern:/observatorio|astronom|telescopio|ceu estrelado/i,query:"astronomical observatory telescope stars",aliases:["observatory","telescope","astronomy","star field"]},
     {pattern:/materia escura|dark matter/i,query:"dark matter cosmic web scientific visualization",aliases:["dark matter","cosmic web","matter simulation"]},
     {pattern:/buraco negro|black hole/i,query:"black hole space astronomy",aliases:["black hole","event horizon","accretion disk"]},
+    {pattern:/campo estelar|campo de estrelas|nebulosas coloridas|estrelas e nebulosas|star field|deep field/i,query:"NASA deep space star field colorful nebula",aliases:["star field","nebula","deep space","emission nebula","orion nebula"]},
+    {pattern:/floresta|mata densa|vegetacao|forest|jungle/i,query:"aerial view dense green tropical forest",aliases:["forest","rainforest","tropical forest","jungle","woodland"]},
+    {pattern:/astronauta|astronaut|flutuando no vacuo|traje espacial/i,query:"NASA astronaut spacewalk Earth",aliases:["astronaut","spacewalk","extravehicular activity","space suit"]},
+    {pattern:/galaxias se afastando|expansao do universo|universo em expansao|expanding universe/i,query:"expanding universe galaxies cosmology visualization",aliases:["expanding universe","universe expansion","redshift","galaxy"]},
     {pattern:/silhueta|pessoa contemplando|horizonte espacial/i,query:"person silhouette looking at stars night sky",aliases:["silhouette","person","night sky","stars"]}
   ];
   function normalize(value) {
     return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
   }
   function searchTerms(scene) {
-    const raw=[scene.image_prompt,scene.visual,scene.narration].filter(Boolean).join(" ");
+    const raw=[scene.image_prompt,scene.visual].filter(Boolean).join(" ");
     const normalized=normalize(raw);
     const matched=conceptMap.filter(item=>item.pattern.test(normalized));
     const mapped=matched.flatMap(item=>[
@@ -38,7 +42,7 @@
     const meta=info.extmetadata||{};
     const plain=key=>String(meta[key]?.value||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").toLowerCase();
     const haystack=normalize(page.title+" "+plain("ObjectName")+" "+plain("ImageDescription"));
-    const sceneText=normalize([scene.image_prompt,scene.visual,scene.narration].filter(Boolean).join(" "));
+    const sceneText=normalize([scene.image_prompt,scene.visual].filter(Boolean).join(" "));
     const matched=conceptMap.filter(item=>item.pattern.test(sceneText));
     let score=0;
     if(matched.length){
