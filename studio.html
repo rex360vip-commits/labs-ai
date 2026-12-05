@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d0c">
+<meta name="description" content="Planeje vídeos completos com roteiro, cenas, narração e legendas usando LABS AI.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/labs-ai.svg" type="image/svg+xml">
+<title>Estúdio de vídeos — LABS AI</title>
+<link rel="stylesheet" href="/studio.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span>✳</span> LABS <b>AI</b></a>
+  <a class="back" href="/">Voltar ao gerador</a>
+</header>
+<main>
+  <div class="eyebrow">LABS AI STUDIO · PRIMEIRA FASE</div>
+  <h1>Uma ideia.<br><em>Um vídeo planejado.</em></h1>
+  <p class="intro">A IA prepara roteiro de narração, cenas, prompts visuais, textos na tela e legendas. Nesta primeira fase, você pode revisar e baixar o plano; a montagem automática do MP4 será adicionada depois.</p>
+
+  <section class="panel">
+    <h2>01 · Configure seu vídeo</h2>
+    <label for="topic">Qual é o tema?</label>
+    <textarea id="topic" rows="3" maxlength="500" placeholder="Ex.: 5 mistérios do oceano que a ciência ainda estuda"></textarea>
+    <div class="grid">
+      <div><label for="format">Formato de saída</label><select id="format"><option value="both">Vertical e horizontal</option><option value="vertical">Somente vertical (9:16)</option><option value="horizontal">Somente horizontal (16:9)</option></select></div>
+      <div><label for="style">Estilo visual</label><select id="style"><option value="mixed">Misto — IA escolhe por cena</option><option value="faceless">Faceless</option><option value="documentary">Documentário cinematográfico</option><option value="animated">Animação</option></select></div>
+      <div><label for="duration">Duração</label><select id="duration"><option value="30">30 segundos</option><option value="45" selected>45 segundos</option><option value="60">60 segundos</option><option value="90">90 segundos</option></select></div>
+      
+    </div>
+    <button id="generate" class="primary">✦ Criar plano de vídeo</button>
+    <p class="hint">Usa a chave Gemini já configurada no servidor. A geração está sujeita aos limites gratuitos do Google AI Studio. Não coloque chaves ou senhas neste formulário.</p>
+  </section>
+
+  <section id="results" class="panel hidden">
+    <div class="result-head"><h2>02 · Seu plano de produção</h2><span class="tag">GERADO PELA IA</span></div>
+    <div class="actions"><button id="copyAll" class="secondary">Copiar plano</button><button id="download" class="secondary">Baixar plano (.txt)</button><button id="downloadSrt" class="secondary">Baixar legendas (.srt)</button></div>
+    <div class="block"><div class="block-head"><h3>Roteiro de narração</h3><button data-copy="narration">Copiar</button></div><pre id="narration"></pre></div>
+    <div class="block"><div class="block-head"><h3>Cenas e direção visual</h3></div><div id="scenes"></div></div>
+    <div class="block"><div class="block-head"><h3>Legenda para publicação</h3><button data-copy="caption">Copiar</button></div><pre id="caption"></pre></div>
+    <div class="notice"><b>O que esta versão já faz:</b> cria o roteiro, organiza cenas, escreve prompts de imagem e prepara legendas SRT para baixar. <b>O que ainda não faz:</b> gerar os arquivos de imagem/voz nem renderizar o MP4 automaticamente. Essas integrações serão a próxima fase, depois de validar este fluxo no celular.</div>
+  </section>
+  <section id="mediaStudio" class="panel hidden">
+    <div class="result-head"><h2>03 · Montar prévia visual</h2><span class="tag">RECURSOS GRATUITOS</span></div>
+    <p class="hint">Busque imagens no Wikimedia Commons, confira a licença e monte uma prévia em vídeo WebM. A narração pode ser ouvida pelo leitor de voz do celular, mas ainda não será incorporada ao arquivo exportado.</p>
+    <div class="actions">
+      <button id="findImages" class="secondary">Buscar imagens gratuitas</button>
+      <button id="speakNarration" class="secondary">▶ Ouvir narração</button>
+      <button id="stopNarration" class="secondary">Parar voz</button>
+    </div>
+    <label for="mediaAspect">Formato da prévia</label><select id="mediaAspect"><option value="vertical">Vertical (9:16)</option><option value="horizontal">Horizontal (16:9)</option></select>
+    <div id="mediaScenes"></div>
+    <button id="exportWebm" class="primary" disabled>Exportar prévia de vídeo (.webm)</button>
+    <p id="mediaStatus" class="hint" aria-live="polite">Gere um plano e depois busque imagens para liberar a exportação.</p>
+  </section>
+  <footer>LABS AI · Criar com responsabilidade</footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/studio.js"></script>
+<script src="/studio-media.js"></script>
+</body>
+</html>
