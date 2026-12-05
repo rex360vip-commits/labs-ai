@@ -22,13 +22,17 @@
   function searchTerms(scene) {
     const raw=[scene.image_prompt,scene.visual,scene.narration].filter(Boolean).join(" ");
     const normalized=normalize(raw);
-    const mapped=conceptMap.filter(item=>item.pattern.test(normalized)).map(item=>item.query);
-    const tokens=normalized.replace(/[^a-z0-9 ]/g," ").split(/\\s+/)
+    const matched=conceptMap.filter(item=>item.pattern.test(normalized));
+    const mapped=matched.flatMap(item=>[
+      item.query,
+      ...item.aliases.filter(alias=>alias.length>8).slice(0,2)
+    ]);
+    const tokens=normalized.replace(/[^a-z0-9 ]/g," ").split(/\s+/)
       .filter(word=>word.length>4&&!stopWords.has(word));
     const unique=[...new Set(tokens)];
     const fallback=[];
-    if(!mapped.length&&unique.length>=2) fallback.push(unique.slice(0,5).join(" "));
-    return [...new Set([...mapped,...fallback])].slice(0,5);
+    if(!matched.length&&unique.length>=2) fallback.push(unique.slice(0,5).join(" "));
+    return [...new Set([...mapped,...fallback])].slice(0,8);
   }
   function relevanceScore(page,info,scene) {
     const meta=info.extmetadata||{};
@@ -53,7 +57,7 @@
   async function commonsSearch(query, scene) {
     const params=new URLSearchParams({
       action:"query",list:"search",srsearch:"filetype:bitmap "+query,
-      srnamespace:"6",srlimit:"10",format:"json",origin:"*"
+      srnamespace:"6",srlimit:"20",format:"json",origin:"*"
     });
     const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{signal:AbortSignal.timeout(12000)});
     if(!response.ok) throw new Error("A busca de imagens não respondeu ("+response.status+").");
@@ -80,7 +84,7 @@
     for(const query of queries){
       try{
         const item=await commonsSearch(query,scene);
-        if(item&&item.score>=3&&!used.has(item.url)){used.add(item.url);return item;}
+        if(item&&item.score>=2&&!used.has(item.url)){used.add(item.url);return item;}
       }catch(error){console.warn("Wikimedia search attempt failed",query,error);}
     }
     return null;
