@@ -5,6 +5,11 @@
   const esc = value => String(value || "");
   const stopWords = new Set(["cinematic","wide","shot","style","documentary","photorealistic","scientific","visualization","central","composition","versatile","cropping","image","without","text","high","quality","dramatic","lighting","realistic","detailed","scene","visual","the","and","with","from","into","that","this","for","over","under","bright","glowing","massive","beautiful","estilo","cinematografico","documentario","mostrando","representando","destacando","formato","panoramico","enquadramento","central","lento","lenta","imagem","cena","uma","um","uns","umas","sob","sobre","com","para","por","que","dos","das","nos","nas","sem","mais","como","seu","sua","seus","suas","entre","atraves","antiga","antigo","luz","rede","invisivel","pessoa","silhueta","contemplando","imensidao","horizonte","espacial"]);
   const conceptMap = [
+    {specific:true,pattern:/pegada(s)? lunar|pegada(s)? na lua|lunar footprint|moon footprint/i,query:"Apollo astronaut bootprint lunar soil NASA",aliases:["lunar footprint","bootprint","footprint on the moon","apollo bootprint","moon surface"]},
+    {specific:true,pattern:/venus|vênus/i,query:"planet Venus NASA clouds",aliases:["venus","planet venus","venus clouds"]},
+    {specific:true,pattern:/supernova(s)?|explosao estelar|stellar explosion/i,query:"supernova remnant NASA stellar explosion",aliases:["supernova","supernova remnant","stellar explosion"]},
+    {specific:true,pattern:/sol massivo|sol iluminando|o sol|sun|solar illumination/i,query:"Sun NASA solar disk",aliases:["sun","solar disk","solar prominence","solar photosphere"]},
+    {specific:true,pattern:/florestas?.*galaxia|floresta.*galaxia|forest.*galaxy/i,query:"forest galaxy comparison space",aliases:["forest","rainforest","galaxy","spiral galaxy"]},
     {pattern:/galaxias espirais|galaxia espiral|spiral galax/i,query:"spiral galaxy NASA astronomy",aliases:["spiral galaxy","spiral","galaxy","andromeda","whirlpool galaxy"]},
     {pattern:/transicao entre planetas|planetas distantes|planetas|planet/i,query:"planet solar system NASA space",aliases:["planet","mars","jupiter","saturn","solar system","exoplanet"]},
     {pattern:/ondas sonoras|onda sonora|sonora|acustic|sound wave|sonification/i,query:"sound waves space sonification waveform astronomy",aliases:["sound wave","sound","sonification","waveform","frequency","acoustic","pressure wave"]},
@@ -20,13 +25,21 @@
     {pattern:/galaxias se afastando|expansao do universo|universo em expansao|expanding universe/i,query:"expanding universe galaxies cosmology visualization",aliases:["expanding universe","universe expansion","redshift","galaxy"]},
     {pattern:/silhueta|pessoa contemplando|horizonte espacial/i,query:"person silhouette looking at stars night sky",aliases:["silhouette","person","night sky","stars"]}
   ];
+  function conceptsFor(sceneText) {
+    let matched=conceptMap.filter(item=>item.pattern.test(sceneText));
+    if(/\bsem\s+(ondas sonoras|ondas de som|sound waves)\b/.test(sceneText)) {
+      matched=matched.filter(item=>!/ondas sonoras|onda sonora|sound wave|sonification/i.test(item.pattern.source));
+    }
+    const specific=matched.filter(item=>item.specific);
+    return specific.length?specific:matched;
+  }
   function normalize(value) {
     return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   }
   function searchTerms(scene) {
     const raw=[scene.image_prompt,scene.visual].filter(Boolean).join(" ");
     const normalized=normalize(raw);
-    const matched=conceptMap.filter(item=>item.pattern.test(normalized));
+    const matched=conceptsFor(normalized);
     const mapped=matched.flatMap(item=>[
       item.query,
       ...item.aliases.filter(alias=>alias.length>8).slice(0,2)
@@ -45,7 +58,7 @@
     const objectName=normalize(plain("ObjectName"));
     const description=normalize(plain("ImageDescription"));
     const sceneText=normalize([scene.image_prompt,scene.visual].filter(Boolean).join(" "));
-    const matched=conceptMap.filter(item=>item.pattern.test(sceneText));
+    const matched=conceptsFor(sceneText);
     let score=0;
     if(matched.length){
       for(const item of matched){
@@ -97,7 +110,8 @@
     for(const query of queries){
       try{
         const item=await commonsSearch(query,scene,used);
-        if(item&&item.score>=3){used.add(item.url);return item;}
+        const specific=conceptsFor(normalize([scene.image_prompt,scene.visual].filter(Boolean).join(" "))).some(concept=>concept.specific);
+        if(item&&item.score>=(specific?5:3)){used.add(item.url);return item;}
       }catch(error){console.warn("Wikimedia search attempt failed",query,error);}
     }
     return null;
@@ -131,6 +145,13 @@
         status("Buscando imagem gratuita "+(i+1)+" de "+plan.scenes.length+"…");
         const item=await findForScene(plan.scenes[i],used);
         if(item){
+          const loaded=await loadImage(item.url);
+          if(!loaded){
+            failed++;
+            const credit=rows[i]?.querySelector(".media-credit");
+            if(credit)credit.textContent="A imagem encontrada não carregou. Tente buscar novamente.";
+            continue;
+          }
           selectedImages[i]=item;found++;
           const row=rows[i];
           const img=document.createElement("img");img.src=item.url;img.alt=item.title;img.crossOrigin="anonymous";
@@ -139,15 +160,16 @@
           credit.textContent=item.license+" · "+item.artist;
           const link=document.createElement("a");link.href=item.source;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Ver origem e licença";
           row.children[1].append(link);
-          img.addEventListener("error",()=>{img.replaceWith(Object.assign(document.createElement("div"),{className:"media-empty",textContent:"Imagem indisponível"}));selectedImages[i]=null;});
+          img.addEventListener("error",()=>{img.replaceWith(Object.assign(document.createElement("div"),{className:"media-empty",textContent:"Imagem indisponível"}));selectedImages[i]=null;byId("exportWebm").disabled=true;status("Uma imagem deixou de carregar. Busque novamente antes de exportar.");});
         }else{
           failed++;
           const credit=rows[i]?.querySelector(".media-credit");
           if(credit)credit.textContent="Nenhuma imagem encontrada. Tente outro tema ou confira a conexão.";
         }
       }
-      byId("exportWebm").disabled=found===0;
-      status(found+" de "+plan.scenes.length+" imagens encontradas. "+(failed?failed+" cenas sem resultado. ":"")+"Confira a licença e a origem antes de publicar.");
+      const allFound=selectedImages.length===plan.scenes.length&&selectedImages.every(Boolean);
+      byId("exportWebm").disabled=!allFound;
+      status(found+" de "+plan.scenes.length+" imagens carregadas. "+(failed?failed+" cenas precisam de outra imagem. ":"")+(allFound?"Confira a licença e a origem antes de publicar.":"A exportação está bloqueada até todas as cenas terem imagens carregadas."));
       if(found===0) status("Não encontramos imagens. A busca foi concluída, mas o Commons não retornou resultados para os termos usados. Tente novamente mais tarde.");
     }catch(error){
       status("A busca foi interrompida: "+(error.message||"erro de conexão")+". Confira a internet e tente novamente.");
@@ -168,7 +190,7 @@
   }
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function loadImage(url) {
-    return new Promise(resolve=>{const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=url;});
+    return new Promise(resolve=>{const img=new Image();let settled=false;const finish=value=>{if(settled)return;settled=true;clearTimeout(timer);resolve(value);};const timer=setTimeout(()=>finish(null),10000);img.crossOrigin="anonymous";img.onload=()=>finish(img);img.onerror=()=>finish(null);img.src=url;});
   }
   function drawCover(ctx,img,w,h) {
     if(!img){ctx.fillStyle="#101711";ctx.fillRect(0,0,w,h);return;}
@@ -210,6 +232,7 @@
       const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
       const ctx=canvas.getContext("2d");
       const images=await Promise.all(selectedImages.map(item=>item?loadImage(item.url):Promise.resolve(null)));
+      if(images.some(image=>!image))throw new Error("Há cenas sem imagem carregada. Busque imagens válidas para todas as cenas antes de exportar.");
       const durations=sceneDurations(plan.scenes);
       const totalDuration=durations.reduce((sum,value)=>sum+value,0);
       const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
