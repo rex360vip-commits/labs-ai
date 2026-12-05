@@ -42,9 +42,23 @@
     <div class="block"><div class="block-head"><h3>Legenda para publicação</h3><button data-copy="caption">Copiar</button></div><pre id="caption"></pre></div>
     <div class="notice"><b>O que esta versão já faz:</b> cria o roteiro, organiza cenas, escreve prompts de imagem e prepara legendas SRT para baixar. <b>O que ainda não faz:</b> gerar os arquivos de imagem/voz nem renderizar o MP4 automaticamente. Essas integrações serão a próxima fase, depois de validar este fluxo no celular.</div>
   </section>
+  <section id="mediaStudio" class="panel hidden">
+    <div class="result-head"><h2>03 · Montar prévia visual</h2><span class="tag">RECURSOS GRATUITOS</span></div>
+    <p class="hint">Busque imagens no Wikimedia Commons, confira a licença e monte uma prévia em vídeo WebM. A narração pode ser ouvida pelo leitor de voz do celular, mas ainda não será incorporada ao arquivo exportado.</p>
+    <div class="actions">
+      <button id="findImages" class="secondary">Buscar imagens gratuitas</button>
+      <button id="speakNarration" class="secondary">▶ Ouvir narração</button>
+      <button id="stopNarration" class="secondary">Parar voz</button>
+    </div>
+    <label for="mediaAspect">Formato da prévia</label><select id="mediaAspect"><option value="vertical">Vertical (9:16)</option><option value="horizontal">Horizontal (16:9)</option></select>
+    <div id="mediaScenes"></div>
+    <button id="exportWebm" class="primary" disabled>Exportar prévia de vídeo (.webm)</button>
+    <p id="mediaStatus" class="hint" aria-live="polite">Gere um plano e depois busque imagens para liberar a exportação.</p>
+  </section>
   <footer>LABS AI · Criar com responsabilidade</footer>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/studio.js"></script>
+<script src="/studio-media.js"></script>
 </body>
 </html>
