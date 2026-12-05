@@ -1,0 +1,50 @@
+export default async function handler(req,res){
+  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Use POST para criar um plano."})}
+  const apiKey=process.env.GEMINI_API_KEY;if(!apiKey)return res.status(503).json({error:"A IA não está configurada no servidor."});
+  const body=req.body||{};const topic=typeof body.topic==="string"?body.topic.trim().slice(0,500):"";
+  const format=["both","vertical","horizontal"].includes(body.format)?body.format:"both";
+  const style=["mixed","faceless","documentary","animated"].includes(body.style)?body.style:"mixed";
+  const duration=[30,45,60,90].includes(Number(body.duration))?Number(body.duration):45;
+  if(topic.length<3)return res.status(400).json({error:"Digite um tema com pelo menos 3 caracteres."});
+  const formats=format==="both"?"vertical 9:16 e horizontal 16:9":format==="vertical"?"vertical 9:16":"horizontal 16:9";
+  const styles={mixed:"Escolha o estilo mais adequado para cada cena, alternando documentário, faceless, animação e cinematográfico quando fizer sentido.",faceless:"Não mostre apresentador; conte visualmente com ambientes, objetos, imagens e motion graphics.",documentary:"Documentário cinematográfico realista, com imagens de aparência natural e composição de filme.",animated:"Animação original, mantendo personagens e direção de arte consistentes entre cenas."};
+  const prompt=`Você é diretor de criação, roteirista e editor de vídeos. Planeje um vídeo original em português brasileiro.
+TEMA: ${topic}
+FORMATO: ${formats}
+DURAÇÃO TOTAL: ${duration} segundos
+DIREÇÃO VISUAL: ${styles[style]}
+
+Entregue um plano de produção completo, realista e pronto para revisão:
+- roteiro de narração com duração compatível com o tempo pedido (aprox. 125 a 145 palavras/minuto; para vídeos curtos, frases naturais e concisas);
+- entre 4 e 8 cenas, com tempos de início e fim em segundos, cobrindo a duração sem lacunas;
+- cada cena precisa ter visual concreto, prompt de imagem detalhado e texto curto na tela;
+- cada cena precisa conter o trecho exato da narração que corresponde a ela;
+- prompts devem prever composições adaptáveis aos formatos solicitados. Quando ambos forem solicitados, descreva enquadramento central seguro para recorte vertical e horizontal;
+- escolha estilos de cena coerentes com o tema e mantenha continuidade visual quando houver personagens;
+- não invente fatos, estatísticas, datas, fontes ou citações. Se o tema exigir fatos, use apenas conhecimento bem estabelecido e sinalize incerteza no texto;
+- crie legenda e hashtags adequadas;
+- divida o roteiro em trechos curtos para legendas. Os tempos das cenas devem ser numéricos e cobrir o vídeo.
+
+Retorne SOMENTE JSON válido neste formato:
+{
+ "title":"título curto",
+ "narration":"roteiro completo",
+ "caption":"legenda",
+ "hashtags":["#tag1","#tag2"],
+ "scenes":[
+  {"start_seconds":0,"end_seconds":7,"timecode":"00:00–00:07","visual":"descrição concreta da cena","image_prompt":"prompt visual pronto para gerador de imagem, sem texto, logotipos ou marcas d'água","on_screen_text":"texto curto na tela","narration":"trecho correspondente da narração"}
+ ]
+}
+Use exatamente as chaves indicadas e 4 a 8 cenas.`;
+  const schema={type:"OBJECT",properties:{title:{type:"STRING"},narration:{type:"STRING"},caption:{type:"STRING"},hashtags:{type:"ARRAY",items:{type:"STRING"}},scenes:{type:"ARRAY",items:{type:"OBJECT",properties:{start_seconds:{type:"NUMBER"},end_seconds:{type:"NUMBER"},timecode:{type:"STRING"},visual:{type:"STRING"},image_prompt:{type:"STRING"},on_screen_text:{type:"STRING"},narration:{type:"STRING"}},required:["start_seconds","end_seconds","timecode","visual","image_prompt","on_screen_text","narration"]}}},required:["title","narration","caption","hashtags","scenes"]};
+  async function call(model){const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.55,maxOutputTokens:3500,responseMimeType:"application/json",responseSchema:schema}}),signal:AbortSignal.timeout(25000)});const data=await response.json().catch(()=>({}));return{response,data}}
+  try{
+    let result=await call("gemini-3.8-flash");
+    if(!result.response.ok&&[404,408,425,429,500,502,503,504].includes(result.response.status))result=await call("gemini-3.5-flash-lite");
+    if(!result.response.ok)return res.status(result.response.status===429?429:502).json({error:result.response.status===429?"A IA está temporariamente ocupada ou atingiu o limite gratuito. Aguarde e tente novamente.":"Não foi possível gerar o plano agora. Tente novamente em instantes."});
+    const raw=result.data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim();if(!raw)return res.status(502).json({error:"A IA retornou uma resposta vazia."});
+    let plan;try{plan=JSON.parse(raw)}catch{return res.status(502).json({error:"A IA retornou um formato inesperado. Tente novamente."})}
+    if(!plan.narration||!Array.isArray(plan.scenes)||plan.scenes.length<3)return res.status(502).json({error:"O plano veio incompleto. Tente gerar novamente."});
+    return res.status(200).json({plan});
+  }catch(error){const timeout=error?.name==="TimeoutError"||error?.name==="AbortError";return res.status(500).json({error:timeout?"A IA demorou para responder. Tente novamente.":"Não foi possível conectar à IA. Confira a internet e tente novamente."})}
+}
